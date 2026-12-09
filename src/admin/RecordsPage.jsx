@@ -2,7 +2,7 @@
 // 시안에 더한 것: 날짜 고르기, 숙제 마감일 고르기, 결정된 단어 결과를 눌러 다시 고르기.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { errorText, longDate, toISODate } from '../lib/format';
+import { errorText, longDate, shortDate, toISODate } from '../lib/format';
 import { useToast } from '../lib/useToast';
 
 const EMPTY_FORM = { progress: '', testEnabled: false, testName: '', testMax: '', homeworkDue: '', vocabHomework: true, homework: [] };
@@ -79,7 +79,7 @@ export default function RecordsPage() {
     } : EMPTY_FORM);
     const byStudent = Object.fromEntries(records.map((r) => [r.student_id, r]));
     setRows(Object.fromEntries(st.data.map((s) => [s.id, byStudent[s.id] ? rowFromRecord(byStudent[s.id]) : emptyRow()])));
-    setLoaded({ students: st.data, attendance, existing: new Set(records.map((r) => r.student_id)) });
+    setLoaded({ students: st.data, attendance, existing: new Set(records.map((r) => r.student_id)), sessionId: session?.id ?? null });
     setDirty(false);
   }, [classId, date, showToast]);
 
@@ -185,6 +185,35 @@ export default function RecordsPage() {
     }
   }
 
+  // 이날 수업 기록 지우기: 진도·시험·숙제·학생별 기록을 지운다. 출결은 출결 화면 것이라 그대로 둔다.
+  async function clearDay() {
+    if (!loaded?.sessionId) return;
+    if (!window.confirm(`${shortDate(date)} ${current?.name ?? ''} 수업 기록을 모두 지울까요?\n진도 · 숙제 · 시험 · 단어 · 오답 정리 · 코멘트가 지워지고, 학생·학부모 화면에서도 사라져요. 출결은 그대로 남아요.`)) return;
+    setSaving(true);
+    try {
+      const id = loaded.sessionId;
+      const { error: e1 } = await supabase.from('student_records').delete().eq('session_id', id);
+      if (e1) throw e1;
+      const { error: e2 } = await supabase.from('homework_items').delete().eq('session_id', id);
+      if (e2) throw e2;
+      if (Object.keys(loaded.attendance).length === 0) {
+        const { error: e3 } = await supabase.from('sessions').delete().eq('id', id);
+        if (e3) throw e3;
+      } else {
+        const { error: e3 } = await supabase.from('sessions').update({
+          progress: '', test_enabled: false, test_name: null, test_max: null, homework_due: null, vocab_homework: true,
+        }).eq('id', id);
+        if (e3) throw e3;
+      }
+      showToast('이날 수업 기록을 지웠어요.');
+      await load();
+    } catch (err) {
+      showToast(errorText(err));
+    } finally {
+      setSaving(false);
+    }
+  }
+
   if (classes.length === 0) {
     return <div className="placeholder"><p>먼저 학생 · 반 관리에서 반을 만들어 주세요.</p></div>;
   }
@@ -257,6 +286,10 @@ export default function RecordsPage() {
                     onClick={() => editForm({ vocabHomework: !form.vocabHomework })}><span /></button>
                 </div>
               </div>
+
+              {loaded.sessionId && (
+                <button className="btn sm warn" style={{ alignSelf: 'flex-start' }} disabled={saving} onClick={guard(clearDay)}>이날 수업 기록 지우기</button>
+              )}
             </section>
 
             <section className="records-right">

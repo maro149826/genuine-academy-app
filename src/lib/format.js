@@ -63,3 +63,8 @@ export function shortDate(iso) {
   const d = fromISODate(iso);
   return `${d.getMonth() + 1}/${d.getDate()}(${WEEK[d.getDay()]})`;
 }
+// '12/9 화'
+export function dayShort(iso) {
+  const d = fromISODate(iso);
+  return `${d.getMonth() + 1}/${d.getDate()} ${WEEK[d.getDay()]}`;
+}

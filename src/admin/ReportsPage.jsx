@@ -6,6 +6,7 @@ import { cycleRange, errorText, monthDay } from '../lib/format';
 import { useToast } from '../lib/useToast';
 import Radar, { radarAverage, radarValues } from '../components/Radar';
 import { metricLines, writeReport } from '../lib/reportText';
+import ReportView from '../link/ReportView';
 
 const linkUrl = (token) => `${window.location.origin}/s#${token}`;
 
@@ -90,6 +91,7 @@ function ReportDetail({ cycle, showToast, onChanged }) {
   const [comments, setComments] = useState([]);
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
+  const [preview, setPreview] = useState(false);
   const name = cycle.students.name;
 
   useEffect(() => {
@@ -111,6 +113,13 @@ function ReportDetail({ cycle, showToast, onChanged }) {
     })();
     return () => { alive = false; };
   }, [cycle.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!preview) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setPreview(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [preview]);
 
   const sent = report?.status === 'sent';
 
@@ -230,10 +239,24 @@ function ReportDetail({ cycle, showToast, onChanged }) {
           </div>
         </div>
         <div className="row-actions">
+          <button className="btn-dark-outline" onClick={() => setPreview(true)}>학부모 화면 미리보기</button>
           <button className="btn-dark-outline" onClick={copyParentLink}>학부모 링크 복사</button>
           {!sent && <button className="btn-white" disabled={busy} onClick={send}>{busy ? '보내는 중…' : '보내기'}</button>}
         </div>
       </div>
+
+      {preview && (
+        <div className="preview-overlay" role="dialog" aria-modal="true" aria-label="학부모 화면 미리보기" onClick={() => setPreview(false)}>
+          <div className="preview-frame" onClick={(e) => e.stopPropagation()}>
+            <div className="preview-bar">
+              <span>{sent ? '학부모에게 보이는 화면' : '보내면 학부모에게 이렇게 보여요'}</span>
+              <button className="btn" style={{ fontSize: 13 }} onClick={() => setPreview(false)} autoFocus>닫기</button>
+            </div>
+            <ReportView name={name} className={cycle.students.classes?.name} cycle={cycle}
+              report={{ metrics: report.metrics, class_avg: report.class_avg, body: sent ? report.body : body }} />
+          </div>
+        </div>
+      )}
     </>
   );
 }

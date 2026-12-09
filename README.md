@@ -17,6 +17,7 @@ SQL Editor에서 순서대로 실행한다.
 7. `supabase/007_reports.sql`: 총평 수치 계산, 반 평균, 초안 준비, 보내기.
 8. `supabase/008_carry_in.sql`: 학생마다 첫 회차에서 지금 몇 회차인지 맞추기.
 9. `supabase/009_review.sql`: 수업 기록에 오답 정리 체크 추가, 총평 그래프 축을 "단어 한 번에 통과"에서 "오답 정리"로 변경.
+10. `supabase/010_link_view.sql`: 학생·학부모 링크 화면(05–09)이 쓰는 데이터. 총평은 학부모 링크에만.
 
 체험 데이터: `supabase/demo/demo_seed.sql`(넣기), `supabase/demo/demo_cleanup.sql`(지우기).
 
