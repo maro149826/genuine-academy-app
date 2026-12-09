@@ -11,12 +11,13 @@ const intText = (v) => String(v).replace(/[^0-9]/g, '').slice(0, 4);
 const scoreText = (v) => String(v).replace(/[^0-9.]/g, '').slice(0, 6);
 
 function emptyRow() {
-  return { homework_done: null, vocab_total: '', vocab_wrong: '', vocab_retests: 0, vocab_passed: null, test_score: '', commentOn: false, comment: '' };
+  return { homework_done: null, review_done: null, vocab_total: '', vocab_wrong: '', vocab_retests: 0, vocab_passed: null, test_score: '', commentOn: false, comment: '' };
 }
 
 function rowFromRecord(r) {
   return {
     homework_done: r.homework_done,
+    review_done: r.review_done ?? null,
     vocab_total: r.vocab_total ?? '',
     vocab_wrong: r.vocab_wrong ?? '',
     vocab_retests: r.vocab_retests ?? 0,
@@ -155,6 +156,7 @@ export default function RecordsPage() {
           session_id: session.id,
           student_id: s.id,
           homework_done: away ? null : r.homework_done,
+          review_done: away ? null : r.review_done,
           vocab_total: total,
           vocab_wrong: total == null ? null : num(r.vocab_wrong),
           vocab_retests: total == null ? 0 : r.vocab_retests,
@@ -162,7 +164,7 @@ export default function RecordsPage() {
           test_score: away || !form.testEnabled ? null : num(r.test_score),
           comment: r.commentOn && r.comment.trim() ? r.comment.trim() : null,
         };
-        const hasData = rec.homework_done != null || rec.vocab_total != null || rec.test_score != null || rec.comment != null;
+        const hasData = rec.homework_done != null || rec.review_done != null || rec.vocab_total != null || rec.test_score != null || rec.comment != null;
         if (hasData) upserts.push(rec);
         else if (loaded.existing.has(s.id)) deletes.push(s.id);
       }
@@ -263,17 +265,18 @@ export default function RecordsPage() {
                 <table className="t">
                   <thead>
                     <tr>
-                      <th scope="col" style={{ width: '12%' }}>이름</th>
-                      <th scope="col" style={{ width: '22%' }}>지난 숙제</th>
-                      <th scope="col" style={{ width: '15%' }}>단어 틀림 / 문항</th>
-                      <th scope="col" style={{ width: '19%' }}>단어 결과</th>
-                      {form.testEnabled && <th scope="col" style={{ width: '16%' }}>{form.testName.trim() || '시험'}</th>}
-                      <th scope="col" style={{ width: '16%' }}>코멘트</th>
+                      <th scope="col" style={{ width: '10%' }}>이름</th>
+                      <th scope="col" style={{ width: '18%' }}>지난 숙제</th>
+                      <th scope="col" style={{ width: '18%' }}>오답 정리</th>
+                      <th scope="col" style={{ width: '13%' }}>단어 틀림 / 문항</th>
+                      <th scope="col" style={{ width: '17%' }}>단어 결과</th>
+                      {form.testEnabled && <th scope="col" style={{ width: '12%' }}>{form.testName.trim() || '시험'}</th>}
+                      <th scope="col" style={{ width: '12%' }}>코멘트</th>
                     </tr>
                   </thead>
                   <tbody>
                     {loaded.students.length === 0 && (
-                      <tr><td colSpan={6} className="empty">이 반에 학생이 없어요.</td></tr>
+                      <tr><td colSpan={7} className="empty">이 반에 학생이 없어요.</td></tr>
                     )}
                     {loaded.students.map((s) => (
                       <RecordRow key={s.id} student={s} row={rows[s.id]} away={loaded.attendance[s.id]}
@@ -300,7 +303,7 @@ export default function RecordsPage() {
           </div>
 
           <div className="save-bar">
-            <div>저장하면 진도 · 숙제 · 단어 점수 · 재시험 · 시험 점수 · 코멘트가 학생과 학부모 화면에 바로 보여요.</div>
+            <div>저장하면 진도 · 숙제 · 오답 정리 · 단어 점수 · 재시험 · 시험 점수 · 코멘트가 학생과 학부모 화면에 바로 보여요.</div>
             <button disabled={saving} onClick={save}>{saving ? '저장 중…' : dirty ? '저장하기' : '저장됨'}</button>
           </div>
         </>
@@ -348,6 +351,7 @@ function RecordRow({ student, row, away, testEnabled, onChange }) {
         <td>{away === 'absent' ? '결석' : '휴강'}</td>
         <td>—</td>
         <td>—</td>
+        <td>—</td>
         {testEnabled && <td>—</td>}
         {comment}
       </tr>
@@ -361,6 +365,12 @@ function RecordRow({ student, row, away, testEnabled, onChange }) {
         <div className="seg2 hw">
           <button className={row.homework_done === true ? 'on yes' : ''} onClick={() => onChange({ homework_done: row.homework_done === true ? null : true })}>해옴</button>
           <button className={row.homework_done === false ? 'on no' : ''} onClick={() => onChange({ homework_done: row.homework_done === false ? null : false })}>안 해옴</button>
+        </div>
+      </td>
+      <td>
+        <div className="seg2 hw" role="group" aria-label={`${student.name} 오답 정리`}>
+          <button className={row.review_done === true ? 'on yes' : ''} onClick={() => onChange({ review_done: row.review_done === true ? null : true })}>해옴</button>
+          <button className={row.review_done === false ? 'on no' : ''} onClick={() => onChange({ review_done: row.review_done === false ? null : false })}>안 해옴</button>
         </div>
       </td>
       <td>

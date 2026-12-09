@@ -245,3 +245,47 @@ tr.away th, tr.away td { color: var(--sub); }
 .comment-field textarea { min-height: 64px; border-radius: 10px; border: 1px solid var(--line); padding: 10px 12px; font-size: 14px; font-weight: 400; line-height: 1.6; color: var(--text); resize: vertical; }
 .save-bar { background: var(--text); border-radius: 16px; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; font-size: 14px; color: #E6E8EC; position: sticky; bottom: 16px; }
 .save-bar button { height: 48px; padding: 0 28px; border: 0; border-radius: 12px; background: #fff; color: var(--text); font-size: 15px; font-weight: 700; }
+
+/* ── 03 총평 ── */
+.report-list { flex: 1 1 260px; background: #fff; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+.report-group { display: flex; flex-direction: column; gap: 4px; }
+.report-group + .report-group .report-group-label { padding-top: 12px; }
+.report-group-label { font-size: 12px; font-weight: 700; color: var(--sub); padding: 8px 10px 4px; }
+.report-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px; border: 0; border-radius: 10px; background: transparent; color: var(--text); text-align: left; }
+.report-item.on { background: var(--blue-soft); }
+.report-item .who { display: flex; flex-direction: column; gap: 2px; }
+.report-item .name { font-size: 15px; font-weight: 500; }
+.report-item.on .name { font-weight: 700; }
+.report-item .state { font-size: 12px; font-weight: 700; color: var(--blue-hover); white-space: nowrap; }
+.report-item .state.sent { color: var(--btn-text); }
+.stack2 { display: flex; flex-direction: column; gap: 2px; }
+.stack4 { display: flex; flex-direction: column; gap: 4px; }
+.t22 { font-size: 22px; font-weight: 700; }
+.legend { display: flex; gap: 12px; font-size: 13px; color: var(--btn-text); align-items: center; }
+.legend span { display: flex; align-items: center; gap: 6px; }
+.legend i.solid { width: 18px; height: 3px; background: var(--blue); }
+.legend i.dashed { width: 18px; border-top: 2px dashed var(--muted); }
+.report-top { display: flex; flex-wrap: wrap; gap: 16px; }
+.radar-card { flex: 1 1 320px; padding: 16px; display: flex; justify-content: center; }
+.metric-card { flex: 1 1 320px; padding: 8px 20px; display: flex; flex-direction: column; }
+.metric-line { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line-soft); font-size: 14px; }
+.metric-line .k { color: var(--sub); }
+.metric-line .v { font-weight: 700; text-align: right; }
+.metric-line .extra { font-weight: 400; color: var(--sub); }
+.metric-note { padding: 8px 0 12px; }
+.normal { font-weight: 400; }
+.report-body { width: 100%; min-height: 160px; font-size: 15px; line-height: 1.8; padding: 16px; border-radius: 12px; border: 1px solid var(--line); color: var(--text); resize: vertical; white-space: pre-wrap; }
+.evidence { display: flex; gap: 6px; flex-wrap: wrap; }
+.evidence span { padding: 4px 10px; border-radius: 6px; background: #F1F2F4; color: var(--btn-text); font-size: 12px; }
+.evidence span.blue { background: var(--blue-soft); color: var(--blue-hover); }
+.ref-comments { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 12px; background: var(--comment); }
+.ref-comment { font-size: 14px; line-height: 1.6; }
+.ref-comment b { margin-right: 6px; }
+.send-bar { background: var(--text); border-radius: 16px; padding: 20px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.white { color: #fff; }
+.light { color: #C9CDD4; }
+.btn-dark-outline { height: 48px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--sub); background: transparent; color: #fff; font-size: 14px; }
+.btn-white { height: 48px; padding: 0 24px; border: 0; border-radius: 12px; background: #fff; color: var(--text); font-size: 15px; font-weight: 700; }
+.dots.editable button { width: 14px; height: 14px; padding: 0; border: 0; border-radius: 50%; background: var(--disabled); }
+.dots.editable button.on { background: var(--blue); }
+.dots.editable button:not(:disabled):hover { outline: 2px solid var(--blue-soft); outline-offset: 1px; }

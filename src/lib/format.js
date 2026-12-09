@@ -24,6 +24,11 @@ export const cycleRange = (c) => `${c.start_no}–${c.start_no + c.length - 1}�
 const MESSAGES = {
   teacher_required: '선생님 계정만 할 수 있어요.',
   staff_required: '선생님·조교 계정만 할 수 있어요.',
+  cycle_locked: '이미 다음 회차로 넘어갔거나 총평을 만든 학생이라 회차를 맞출 수 없어요.',
+  below_recorded: '앱에 기록된 출결보다 적게 맞출 수 없어요. 출결을 먼저 지워 주세요.',
+  no_records: '이 회차에는 앱에 기록된 수업이 없어서 총평을 만들 수 없어요.',
+  cycle_not_finished: '아직 회차를 다 채우지 않았어요.',
+  already_sent: '이미 보낸 총평이에요.',
   class_required: '반을 먼저 골라 주세요.',
   not_approved: '승인된 학생이 아니에요.',
   already_registered: '이미 등록된 학생 번호예요.',
@@ -36,6 +41,9 @@ export function errorText(error) {
     if (msg.includes(code)) return text;
   }
   if (msg.includes('duplicate key') && msg.includes('classes_name')) return '같은 이름의 반이 이미 있어요.';
+  if (msg.includes('Could not find the function') || msg.includes('schema cache')) {
+    return 'DB 업데이트(SQL 실행)가 아직 안 됐어요. 안내받은 SQL 파일을 실행해 주세요.';
+  }
   if (msg.includes('makeups_one_per_missed')) return '이 수업에 대한 보강이 이미 잡혀 있어요.';
   if (msg.includes('violates foreign key')) return '연결된 기록이 있어서 처리할 수 없어요.';
   return '저장하지 못했어요. 잠시 후 다시 시도해 주세요.';

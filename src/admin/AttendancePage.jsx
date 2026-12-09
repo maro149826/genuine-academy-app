@@ -239,6 +239,7 @@ export default function AttendancePage({ isTeacher }) {
           <div className="note">
             출석과 결석은 회차에 포함되고, 휴강만 빠져요. 보강은 반 전체로 잡거나 학생별로 체크하고 날짜를 고를 수 있어요. 잡힌 보강은 해당 학생·학부모 화면에 보여요. 초등 반은 10회차, 중등 반은 8회차를 채우면 총평 대상으로 넘어가요.
             휴강을 대신한 보강은 [보강 완료]를 누를 때 회차에 들어가요.
+            처음 등록할 때는 회차 진행의 점을 눌러 학생마다 지금 몇 회차인지 맞춰 주세요. 그다음부터는 수업 진행을 누를 때마다 각자의 횟수에서 이어서 세요.
           </div>
         </>
       )}
@@ -356,11 +357,29 @@ function StudentRow({ student, date, session, status, cycle, reportSent, makeups
       <td>
         {cycle ? (
           <div className="dots-wrap">
-            <div className="dots">
-              {Array.from({ length: cycle.length }, (_, i) => (
-                <span key={i} className={i < Math.min(cycle.counted, cycle.length) ? 'on' : ''} />
-              ))}
-            </div>
+            {cycle.seq === 1 && !reportSent ? (
+              <div className="dots editable" title="점을 눌러 지금 몇 회차인지 맞춰요">
+                {Array.from({ length: cycle.length }, (_, i) => {
+                  const filled = i < Math.min(cycle.counted, cycle.length);
+                  // 마지막으로 채워진 점을 다시 누르면 하나 줄인다
+                  const target = i + 1 === cycle.counted ? i : i + 1;
+                  return (
+                    <button key={i} className={filled ? 'on' : ''} disabled={busy}
+                      aria-label={`${student.name} 지금 ${target}회차로 맞추기`}
+                      onClick={() => run(
+                        supabase.rpc('set_carry_in', { p_student_id: student.id, p_position: target }),
+                        `${student.name} 학생을 ${target}/${cycle.length}회로 맞췄어요.`,
+                      )} />
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="dots">
+                {Array.from({ length: cycle.length }, (_, i) => (
+                  <span key={i} className={i < Math.min(cycle.counted, cycle.length) ? 'on' : ''} />
+                ))}
+              </div>
+            )}
             <b>{Math.min(cycle.counted, cycle.length)} / {cycle.length}</b>
           </div>
         ) : '—'}
