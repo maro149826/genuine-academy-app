@@ -36,7 +36,8 @@ create table public.classes (
 create table public.students (
   id uuid primary key default gen_random_uuid(),
   name text not null check (btrim(name) <> ''),
-  phone text not null check (phone ~ '^[0-9]{9,11}$'),     -- 숫자만 저장
+  phone text not null check (phone ~ '^[0-9]{9,11}$'),     -- 학생 번호(가입 때 입력), 숫자만 저장
+  parent_phone text check (parent_phone is null or parent_phone ~ '^[0-9]{9,11}$'),  -- 학부모 연락처(선생님이 04에서 입력)
   class_id uuid references public.classes(id) on delete restrict,
   status text not null default 'pending'
     check (status in ('pending', 'approved', 'rejected', 'withdrawn')),

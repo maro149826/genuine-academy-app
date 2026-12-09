@@ -9,8 +9,10 @@
 SQL Editor에서 순서대로 실행한다.
 
 1. `supabase/001_drop_old_app.sql`: 예전 앱의 표·함수 삭제. 예전 앱 표가 없으면 아무것도 지우지 않고 멈춘다.
-2. `supabase/002_schema.sql`: 새 표, 회차 계산, RLS, 가입·승인·링크 함수. public이 비어 있을 때만 실행된다.
+2. `supabase/002_schema.sql`: 새 표, 회차 계산, RLS, 링크 함수. public이 비어 있을 때만 실행된다.
 3. `supabase/003_add_staff.sql`: 선생님·조교 계정 연결(계정마다 한 번).
+4. `supabase/004_teacher_adds_students.sql`: 학생 가입 신청을 없애고 선생님이 직접 학생을 추가하는 방식으로 바꿈.
+5. `supabase/005_separate_parent_link.sql`: 전용 링크를 학생용·학부모용으로 나눔. 총평은 학부모 링크로만 보임.
 
 ## 개발
 
