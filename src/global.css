@@ -194,3 +194,54 @@ a:hover { color: var(--blue-hover); }
 .chip.gray { background: #F1F2F4; color: var(--btn-text); }
 .chip.orange { background: var(--orange-soft); color: var(--orange-btn); }
 .plain { color: var(--sub); font-size: 14px; }
+
+/* ── 02 반별 수업 기록 ── */
+.pill.sm { padding: 0 16px; }
+.records-cols { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.records-left { flex: 1 1 340px; display: flex; flex-direction: column; gap: 16px; }
+.records-right { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.stack10 { display: flex; flex-direction: column; gap: 10px; }
+.stack12 { display: flex; flex-direction: column; gap: 12px; }
+.stack14 { display: flex; flex-direction: column; gap: 14px; }
+.check-title { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; }
+.check-title input { width: 20px; height: 20px; accent-color: var(--blue); margin: 0; }
+.test-grid { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 8px; }
+.test-grid .input { width: 100%; }
+.row-between { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.row-between.wrap { flex-wrap: wrap; }
+.date-inline { height: 32px; border: 0; background: transparent; font-size: 13px; color: var(--sub); text-align: right; }
+.hw-item { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px; border-radius: 10px; background: var(--bg); }
+.hw-input { flex-grow: 1; min-width: 0; height: 36px; border: 0; background: transparent; font-size: 15px; color: var(--text); }
+.hw-input:focus { outline: none; }
+.icon-btn { width: 32px; height: 32px; border: 0; background: transparent; color: var(--sub); display: grid; place-items: center; }
+.add-dashed { height: 44px; border: 1.5px dashed #B8BEC8; border-radius: 10px; background: transparent; font-size: 14px; color: var(--btn-text); }
+.toggle-row { display: flex; align-items: center; gap: 12px; }
+.toggle-text { flex-grow: 1; display: flex; flex-direction: column; gap: 2px; }
+.t15m { font-size: 15px; font-weight: 500; }
+.switch { width: 52px; height: 32px; border: 0; border-radius: 999px; background: var(--disabled); padding: 3px; display: flex; justify-content: flex-start; flex-shrink: 0; }
+.switch.on { background: var(--blue); justify-content: flex-end; }
+.switch span { width: 26px; height: 26px; border-radius: 50%; background: #fff; }
+.seg2 { display: inline-grid; grid-template-columns: repeat(2, 60px); background: #F1F2F4; border-radius: 10px; padding: 3px; gap: 3px; }
+.seg2.hw { grid-template-columns: repeat(2, 64px); }
+.seg2 button { height: 34px; border: 0; border-radius: 8px; background: transparent; color: var(--sub); font-size: 13px; }
+.seg2.hw button { height: 36px; }
+.seg2 button:disabled { color: var(--muted); }
+.seg2 button:not(:disabled):hover { background: #E6E8EC; }
+.seg2 button.on { color: #fff; font-weight: 700; }
+.seg2 button.on.yes { background: var(--blue); }
+.seg2 button.on.no { background: var(--orange); }
+.vocab-inputs { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--sub); }
+.num-in { width: 48px; height: 40px; border-radius: 10px; border: 1px solid var(--line); text-align: center; font-size: 15px; font-weight: 700; color: var(--text); }
+.num-in.plain { font-weight: 400; }
+.num-in.warn { border: 1.5px solid var(--orange-2); background: var(--orange-soft); color: var(--orange-btn); }
+.score-in { width: 72px; height: 40px; border-radius: 10px; border: 1px solid var(--line); text-align: center; font-size: 15px; font-weight: 700; }
+.vocab-result { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.retest-label { font-size: 12px; font-weight: 700; color: var(--orange-btn); }
+.chip-btn { padding: 5px 10px; border: 0; border-radius: 6px; font-size: 13px; font-weight: 700; }
+.chip-btn.blue { background: var(--blue-soft); color: var(--blue-hover); }
+.chip-btn.gray { background: #F1F2F4; color: var(--btn-text); }
+tr.away th, tr.away td { color: var(--sub); }
+.comment-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; }
+.comment-field textarea { min-height: 64px; border-radius: 10px; border: 1px solid var(--line); padding: 10px 12px; font-size: 14px; font-weight: 400; line-height: 1.6; color: var(--text); resize: vertical; }
+.save-bar { background: var(--text); border-radius: 16px; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; font-size: 14px; color: #E6E8EC; position: sticky; bottom: 16px; }
+.save-bar button { height: 48px; padding: 0 28px; border: 0; border-radius: 12px; background: #fff; color: var(--text); font-size: 15px; font-weight: 700; }

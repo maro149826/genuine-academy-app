@@ -1,0 +1,389 @@
+// 기준 시안: genuine-design/02_선생님_반별수업기록.html (선생님·조교 공용)
+// 시안에 더한 것: 날짜 고르기, 숙제 마감일 고르기, 결정된 단어 결과를 눌러 다시 고르기.
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { supabase } from '../lib/supabase';
+import { errorText, longDate, toISODate } from '../lib/format';
+import { useToast } from '../lib/useToast';
+
+const EMPTY_FORM = { progress: '', testEnabled: false, testName: '', testMax: '', homeworkDue: '', vocabHomework: true, homework: [] };
+const num = (v) => (v === '' || v == null ? null : Number(v));
+const intText = (v) => String(v).replace(/[^0-9]/g, '').slice(0, 4);
+const scoreText = (v) => String(v).replace(/[^0-9.]/g, '').slice(0, 6);
+
+function emptyRow() {
+  return { homework_done: null, vocab_total: '', vocab_wrong: '', vocab_retests: 0, vocab_passed: null, test_score: '', commentOn: false, comment: '' };
+}
+
+function rowFromRecord(r) {
+  return {
+    homework_done: r.homework_done,
+    vocab_total: r.vocab_total ?? '',
+    vocab_wrong: r.vocab_wrong ?? '',
+    vocab_retests: r.vocab_retests ?? 0,
+    vocab_passed: r.vocab_passed,
+    test_score: r.test_score ?? '',
+    commentOn: Boolean(r.comment),
+    comment: r.comment ?? '',
+  };
+}
+
+export default function RecordsPage() {
+  const [date, setDate] = useState(() => toISODate(new Date()));
+  const [classes, setClasses] = useState([]);
+  const [classId, setClassId] = useState(null);
+  const [loaded, setLoaded] = useState(null); // { students, attendance, existing:Set }
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [rows, setRows] = useState({});
+  const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [toast, showToast] = useToast();
+
+  useEffect(() => {
+    supabase.from('classes').select('id, name').order('name').then(({ data, error }) => {
+      if (error) { showToast('불러오지 못했어요. 새로고침해 주세요.'); return; }
+      setClasses(data);
+      setClassId((cur) => cur ?? data[0]?.id ?? null);
+    });
+  }, [showToast]);
+
+  const load = useCallback(async () => {
+    if (!classId) return;
+    const [st, se] = await Promise.all([
+      supabase.from('students').select('id, name').eq('class_id', classId).eq('status', 'approved').order('name'),
+      supabase.from('sessions')
+        .select('id, progress, test_enabled, test_name, test_max, homework_due, vocab_homework, homework_items(id, content, position)')
+        .eq('class_id', classId).eq('date', date).maybeSingle(),
+    ]);
+    if (st.error || se.error) { showToast('불러오지 못했어요. 새로고침해 주세요.'); return; }
+    const session = se.data;
+    let attendance = {};
+    let records = [];
+    if (session) {
+      const [at, rc] = await Promise.all([
+        supabase.from('attendance').select('student_id, status').eq('session_id', session.id),
+        supabase.from('student_records').select('*').eq('session_id', session.id),
+      ]);
+      if (at.error || rc.error) { showToast('불러오지 못했어요. 새로고침해 주세요.'); return; }
+      attendance = Object.fromEntries(at.data.map((a) => [a.student_id, a.status]));
+      records = rc.data;
+    }
+    setForm(session ? {
+      progress: session.progress ?? '',
+      testEnabled: session.test_enabled,
+      testName: session.test_name ?? '',
+      testMax: session.test_max ?? '',
+      homeworkDue: session.homework_due ?? '',
+      vocabHomework: session.vocab_homework,
+      homework: [...session.homework_items].sort((a, b) => a.position - b.position).map((h) => h.content),
+    } : EMPTY_FORM);
+    const byStudent = Object.fromEntries(records.map((r) => [r.student_id, r]));
+    setRows(Object.fromEntries(st.data.map((s) => [s.id, byStudent[s.id] ? rowFromRecord(byStudent[s.id]) : emptyRow()])));
+    setLoaded({ students: st.data, attendance, existing: new Set(records.map((r) => r.student_id)) });
+    setDirty(false);
+  }, [classId, date, showToast]);
+
+  useEffect(() => { setLoaded(null); load(); }, [load]);
+
+  // 저장 안 한 내용이 있으면 떠나기 전에 묻는다
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const warn = (e) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+
+  const guard = (fn) => (...args) => {
+    if (dirty && !window.confirm('저장하지 않은 내용이 있어요. 저장하지 않고 넘어갈까요?')) return;
+    fn(...args);
+  };
+
+  const editForm = (patch) => { setForm((f) => ({ ...f, ...patch })); setDirty(true); };
+  const editRow = (id, patch) => { setRows((r) => ({ ...r, [id]: { ...r[id], ...patch } })); setDirty(true); };
+
+  const current = classes.find((c) => c.id === classId);
+  const commented = useMemo(
+    () => (loaded ? loaded.students.filter((s) => rows[s.id]?.commentOn) : []),
+    [loaded, rows],
+  );
+
+  function validate() {
+    if (form.testEnabled && (!form.testName.trim() || !(num(form.testMax) > 0))) return '시험 이름과 만점을 적어 주세요.';
+    for (const s of loaded.students) {
+      const r = rows[s.id];
+      const total = num(r.vocab_total);
+      const wrong = num(r.vocab_wrong);
+      if (wrong != null && total == null) return `${s.name} 학생의 단어 문항 수를 적어 주세요.`;
+      if (total != null && total <= 0) return `${s.name} 학생의 단어 문항 수를 다시 확인해 주세요.`;
+      if (total != null && wrong != null && wrong > total) return `${s.name} 학생의 틀린 개수가 문항 수보다 많아요.`;
+      if (form.testEnabled && num(r.test_score) != null && num(r.test_score) > num(form.testMax)) return `${s.name} 학생의 시험 점수가 만점보다 높아요.`;
+    }
+    return null;
+  }
+
+  async function save() {
+    const problem = validate();
+    if (problem) { showToast(problem); return; }
+    setSaving(true);
+    try {
+      const { data: session, error: e1 } = await supabase.from('sessions').upsert({
+        class_id: classId,
+        date,
+        progress: form.progress.trim(),
+        test_enabled: form.testEnabled,
+        test_name: form.testEnabled ? form.testName.trim() : null,
+        test_max: form.testEnabled ? num(form.testMax) : null,
+        homework_due: form.homeworkDue || null,
+        vocab_homework: form.vocabHomework,
+      }, { onConflict: 'class_id,date' }).select('id').single();
+      if (e1) throw e1;
+
+      const { error: e2 } = await supabase.from('homework_items').delete().eq('session_id', session.id);
+      if (e2) throw e2;
+      const items = form.homework.map((c) => c.trim()).filter(Boolean).map((content, position) => ({ session_id: session.id, content, position }));
+      if (items.length) {
+        const { error: e3 } = await supabase.from('homework_items').insert(items);
+        if (e3) throw e3;
+      }
+
+      const upserts = [];
+      const deletes = [];
+      for (const s of loaded.students) {
+        const r = rows[s.id];
+        const away = ['absent', 'canceled'].includes(loaded.attendance[s.id]);
+        const total = away ? null : num(r.vocab_total);
+        const rec = {
+          session_id: session.id,
+          student_id: s.id,
+          homework_done: away ? null : r.homework_done,
+          vocab_total: total,
+          vocab_wrong: total == null ? null : num(r.vocab_wrong),
+          vocab_retests: total == null ? 0 : r.vocab_retests,
+          vocab_passed: total == null ? null : r.vocab_passed,
+          test_score: away || !form.testEnabled ? null : num(r.test_score),
+          comment: r.commentOn && r.comment.trim() ? r.comment.trim() : null,
+        };
+        const hasData = rec.homework_done != null || rec.vocab_total != null || rec.test_score != null || rec.comment != null;
+        if (hasData) upserts.push(rec);
+        else if (loaded.existing.has(s.id)) deletes.push(s.id);
+      }
+      if (upserts.length) {
+        const { error: e4 } = await supabase.from('student_records').upsert(upserts);
+        if (e4) throw e4;
+      }
+      if (deletes.length) {
+        const { error: e5 } = await supabase.from('student_records').delete().eq('session_id', session.id).in('student_id', deletes);
+        if (e5) throw e5;
+      }
+      showToast('저장했어요. 학생과 학부모 화면에 바로 보여요.');
+      await load();
+    } catch (err) {
+      showToast(errorText(err));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (classes.length === 0) {
+    return <div className="placeholder"><p>먼저 학생 · 반 관리에서 반을 만들어 주세요.</p></div>;
+  }
+
+  return (
+    <>
+      <div className="page-head-row">
+        <div className="page-head">
+          <div className="sub">{longDate(date)}{current ? ` · ${current.name}` : ''}{loaded ? ` · ${loaded.students.length}명` : ''}</div>
+          <h1>반별 수업 기록</h1>
+        </div>
+        <div className="head-tools">
+          <input type="date" className="date-pill" aria-label="날짜 바꾸기" value={date}
+            onChange={(e) => e.target.value && guard(setDate)(e.target.value)} />
+          {classes.map((c) => (
+            <button key={c.id} className={`pill sm${c.id === classId ? ' on' : ''}`} onClick={() => c.id !== classId && guard(setClassId)(c.id)}>{c.name}</button>
+          ))}
+        </div>
+      </div>
+
+      {loaded && (
+        <>
+          <div className="records-cols">
+            <section className="records-left">
+              <div className="section-label">반 전체에 한 번만 입력</div>
+
+              <div className="card stack10">
+                <label htmlFor="prog" className="t16">오늘 나간 진도</label>
+                <input id="prog" className="input" value={form.progress} onChange={(e) => editForm({ progress: e.target.value })} />
+                <div className="sub12">학생 앱과 학부모 화면에 오늘 배운 것으로 보여요.</div>
+              </div>
+
+              <div className="card stack12">
+                <label className="check-title">
+                  <input type="checkbox" checked={form.testEnabled} onChange={(e) => editForm({ testEnabled: e.target.checked })} />오늘 시험을 봤어요
+                </label>
+                {form.testEnabled && (
+                  <div className="test-grid">
+                    <label className="field">시험 이름<input className="input" value={form.testName} onChange={(e) => editForm({ testName: e.target.value })} /></label>
+                    <label className="field">만점<input className="input" inputMode="decimal" value={form.testMax} onChange={(e) => editForm({ testMax: scoreText(e.target.value) })} /></label>
+                  </div>
+                )}
+                <div className="sub12">체크하면 오른쪽 표에 점수 칸이 생겨요.</div>
+              </div>
+
+              <div className="card stack12">
+                <div className="row-between">
+                  <div className="t16">다음 시간까지 숙제</div>
+                  <input type="date" className="date-inline" aria-label="숙제 마감일" value={form.homeworkDue}
+                    min={date} onChange={(e) => editForm({ homeworkDue: e.target.value })} />
+                </div>
+                {form.homework.map((h, i) => (
+                  <div key={i} className="hw-item">
+                    <input className="hw-input" value={h} placeholder="숙제 내용" aria-label={`숙제 ${i + 1}`}
+                      onChange={(e) => editForm({ homework: form.homework.map((x, j) => (j === i ? e.target.value : x)) })} />
+                    <button className="icon-btn" aria-label="숙제 지우기" onClick={() => editForm({ homework: form.homework.filter((_, j) => j !== i) })}>
+                      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                    </button>
+                  </div>
+                ))}
+                <button className="add-dashed" onClick={() => editForm({ homework: [...form.homework, ''] })}>+ 숙제 추가</button>
+                <div className="divider" />
+                <div className="toggle-row">
+                  <div className="toggle-text">
+                    <div className="t15m">단어시험</div>
+                    <div className="sub12">항상 자동으로 숙제에 들어가요. 시험 기간엔 꺼 두세요.</div>
+                  </div>
+                  <button className={`switch${form.vocabHomework ? ' on' : ''}`} aria-pressed={form.vocabHomework}
+                    aria-label={form.vocabHomework ? '단어시험 켜짐' : '단어시험 꺼짐'}
+                    onClick={() => editForm({ vocabHomework: !form.vocabHomework })}><span /></button>
+                </div>
+              </div>
+            </section>
+
+            <section className="records-right">
+              <div className="section-label">학생별 체크</div>
+              <div className="table-wrap">
+                <table className="t">
+                  <thead>
+                    <tr>
+                      <th scope="col" style={{ width: '12%' }}>이름</th>
+                      <th scope="col" style={{ width: '22%' }}>지난 숙제</th>
+                      <th scope="col" style={{ width: '15%' }}>단어 틀림 / 문항</th>
+                      <th scope="col" style={{ width: '19%' }}>단어 결과</th>
+                      {form.testEnabled && <th scope="col" style={{ width: '16%' }}>{form.testName.trim() || '시험'}</th>}
+                      <th scope="col" style={{ width: '16%' }}>코멘트</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {loaded.students.length === 0 && (
+                      <tr><td colSpan={6} className="empty">이 반에 학생이 없어요.</td></tr>
+                    )}
+                    {loaded.students.map((s) => (
+                      <RecordRow key={s.id} student={s} row={rows[s.id]} away={loaded.attendance[s.id]}
+                        testEnabled={form.testEnabled} onChange={(patch) => editRow(s.id, patch)} />
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {commented.length > 0 && (
+                <div className="card stack14">
+                  <div className="row-between wrap">
+                    <div className="t16">선생님 코멘트 · {commented.length}명</div>
+                    <div className="sub12">체크한 학생에게만 붙고, 총평에도 반영돼요.</div>
+                  </div>
+                  {commented.map((s) => (
+                    <label key={s.id} className="comment-field">{s.name}
+                      <textarea value={rows[s.id].comment} onChange={(e) => editRow(s.id, { comment: e.target.value })} />
+                    </label>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+
+          <div className="save-bar">
+            <div>저장하면 진도 · 숙제 · 단어 점수 · 재시험 · 시험 점수 · 코멘트가 학생과 학부모 화면에 바로 보여요.</div>
+            <button disabled={saving} onClick={save}>{saving ? '저장 중…' : dirty ? '저장하기' : '저장됨'}</button>
+          </div>
+        </>
+      )}
+
+      {toast && <div className="toast" role="status">{toast}</div>}
+    </>
+  );
+}
+
+function VocabResult({ row, onChange }) {
+  const n = row.vocab_retests;
+  const hasScore = row.vocab_total !== '';
+  if (row.vocab_passed) {
+    return (
+      <button className={`chip-btn ${n > 0 ? 'blue' : 'gray'}`} title="누르면 다시 고를 수 있어요"
+        onClick={() => onChange({ vocab_passed: null, vocab_retests: 0 })}>
+        {n > 0 ? `재시험${n} 통과` : '통과'}
+      </button>
+    );
+  }
+  return (
+    <div className="vocab-result">
+      {n > 0 && <span className="retest-label">{n === 1 ? '첫 시험' : `재시험${n - 1}`} 미통과 → 재시험{n}</span>}
+      <div className="seg2">
+        <button disabled={!hasScore} onClick={() => onChange({ vocab_passed: true })}>통과</button>
+        <button disabled={!hasScore} onClick={() => onChange({ vocab_retests: n + 1, vocab_passed: false })}>재시험</button>
+      </div>
+    </div>
+  );
+}
+
+function RecordRow({ student, row, away, testEnabled, onChange }) {
+  const comment = (
+    <td>
+      <label className={`check${row.commentOn ? ' on' : ''}`}>
+        <input type="checkbox" checked={row.commentOn} onChange={(e) => onChange({ commentOn: e.target.checked })} />남기기
+      </label>
+    </td>
+  );
+  if (away === 'absent' || away === 'canceled') {
+    return (
+      <tr className="away">
+        <th scope="row">{student.name}</th>
+        <td>{away === 'absent' ? '결석' : '휴강'}</td>
+        <td>—</td>
+        <td>—</td>
+        {testEnabled && <td>—</td>}
+        {comment}
+      </tr>
+    );
+  }
+  const needsRetest = row.vocab_retests > 0;
+  return (
+    <tr>
+      <th scope="row">{student.name}</th>
+      <td>
+        <div className="seg2 hw">
+          <button className={row.homework_done === true ? 'on yes' : ''} onClick={() => onChange({ homework_done: row.homework_done === true ? null : true })}>해옴</button>
+          <button className={row.homework_done === false ? 'on no' : ''} onClick={() => onChange({ homework_done: row.homework_done === false ? null : false })}>안 해옴</button>
+        </div>
+      </td>
+      <td>
+        <div className="vocab-inputs">
+          <input className={`num-in${needsRetest ? ' warn' : ''}`} inputMode="numeric" aria-label={`${student.name} 틀린 개수`}
+            value={row.vocab_wrong} onChange={(e) => onChange({ vocab_wrong: intText(e.target.value) })} />
+          <span>/</span>
+          <input className="num-in plain" inputMode="numeric" aria-label={`${student.name} 문항 수`}
+            value={row.vocab_total} onChange={(e) => {
+              const v = intText(e.target.value);
+              onChange(v === '' ? { vocab_total: '', vocab_passed: null, vocab_retests: 0 } : { vocab_total: v });
+            }} />
+        </div>
+      </td>
+      <td><VocabResult row={row} onChange={onChange} /></td>
+      {testEnabled && (
+        <td>
+          <input className="score-in" inputMode="decimal" aria-label={`${student.name} 시험 점수`}
+            value={row.test_score} onChange={(e) => onChange({ test_score: scoreText(e.target.value) })} />
+        </td>
+      )}
+      {comment}
+    </tr>
+  );
+}
+
