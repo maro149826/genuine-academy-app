@@ -1,0 +1,371 @@
+// 기준 시안: genuine-design/01_선생님_출결.html (선생님·조교 공용)
+// 시안에 더한 것: 날짜 고르기(지난 수업 출결 고치기), 보강 날짜가 된 학생 줄에 [보강 완료]/[못 옴].
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { supabase } from '../lib/supabase';
+import { errorText, longDate, monthDay, shortDate, toISODate } from '../lib/format';
+import { useToast } from '../lib/useToast';
+
+const STATUS_LABEL = { present: '출석', absent: '결석', canceled: '휴강' };
+
+export default function AttendancePage({ isTeacher }) {
+  const [date, setDate] = useState(() => toISODate(new Date()));
+  const [classes, setClasses] = useState([]);
+  const [classId, setClassId] = useState(null);
+  const [data, setData] = useState(null);
+  const [makeupDate, setMakeupDate] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [toast, showToast] = useToast();
+
+  useEffect(() => {
+    supabase.from('classes').select('id, name, schedule, cycle_length').order('name').then(({ data: rows, error }) => {
+      if (error) { showToast('불러오지 못했어요. 새로고침해 주세요.'); return; }
+      setClasses(rows);
+      setClassId((cur) => cur ?? rows[0]?.id ?? null);
+    });
+  }, [showToast]);
+
+  const load = useCallback(async () => {
+    if (!classId) return;
+    const [st, se] = await Promise.all([
+      supabase.from('students').select('id, name').eq('class_id', classId).eq('status', 'approved').order('name'),
+      supabase.from('sessions').select('id, date').eq('class_id', classId).eq('date', date).maybeSingle(),
+    ]);
+    if (st.error || se.error) { showToast('불러오지 못했어요. 새로고침해 주세요.'); return; }
+    const students = st.data;
+    const ids = students.map((s) => s.id);
+    const session = se.data;
+    const none = { data: [], error: null };
+    const [att, cy, mk] = await Promise.all([
+      session ? supabase.from('attendance').select('student_id, status').eq('session_id', session.id) : none,
+      ids.length ? supabase.from('cycles').select('id, student_id, seq, start_no, length, counted, last_date').in('student_id', ids).order('seq') : none,
+      ids.length
+        ? supabase.from('makeups')
+          .select('id, student_id, missed_session_id, date, status, missed:sessions(date)')
+          .in('student_id', ids)
+          .or(session ? `status.eq.scheduled,missed_session_id.eq.${session.id}` : 'status.eq.scheduled')
+          .order('date')
+        : none,
+    ]);
+    if (att.error || cy.error || mk.error) { showToast('불러오지 못했어요. 새로고침해 주세요.'); return; }
+    const fullIds = cy.data.filter((c) => c.counted >= c.length).map((c) => c.id);
+    const rp = fullIds.length ? await supabase.from('reports').select('cycle_id, status').in('cycle_id', fullIds) : none;
+    // 이 반의 다른 수업에서 빠진 보강이 무엇이었는지(결석/휴강) 표시용
+    const missedIds = [...new Set(mk.data.map((m) => m.missed_session_id).filter(Boolean))];
+    const ma = missedIds.length
+      ? await supabase.from('attendance').select('session_id, student_id, status').in('session_id', missedIds).in('student_id', ids)
+      : none;
+
+    setData({
+      students,
+      session,
+      attendance: Object.fromEntries(att.data.map((a) => [a.student_id, a.status])),
+      cycles: cy.data,
+      makeups: mk.data,
+      sentReports: new Set((rp.data ?? []).filter((r) => r.status === 'sent').map((r) => r.cycle_id)),
+      missedStatus: Object.fromEntries((ma.data ?? []).map((a) => [`${a.session_id}:${a.student_id}`, a.status])),
+    });
+  }, [classId, date, showToast]);
+
+  useEffect(() => { setData(null); load(); }, [load]);
+
+  const current = classes.find((c) => c.id === classId);
+  const isToday = date === toISODate(new Date());
+
+  const view = useMemo(() => {
+    if (!data) return null;
+    const lastCycle = {};
+    for (const c of data.cycles) lastCycle[c.student_id] = c;
+    const unsent = data.cycles.filter((c) => c.counted >= c.length && !data.sentReports.has(c.id));
+    const names = (list) => [...new Set(list.map((c) => data.students.find((s) => s.id === c.student_id)?.name).filter(Boolean))];
+    return {
+      lastCycle,
+      finishingToday: names(unsent.filter((c) => c.last_date === date)),
+      finishedBefore: names(unsent.filter((c) => c.last_date !== date)),
+    };
+  }, [data, date]);
+
+  async function run(promise, okText) {
+    setBusy(true);
+    const { data: result, error } = await promise;
+    setBusy(false);
+    if (error) { showToast(errorText(error)); return { ok: false }; }
+    if (okText) showToast(typeof okText === 'function' ? okText(result) : okText);
+    await load();
+    return { ok: true, data: result };
+  }
+
+  function markAll(status) {
+    const marked = Object.keys(data.attendance).length > 0;
+    const label = status === 'present' ? '모두 출석' : '모두 휴강';
+    if (marked && !window.confirm(`이미 체크한 출결이 있어요. ${label}으로 다시 체크할까요?`)) return;
+    run(
+      supabase.rpc('mark_class_attendance', { p_class_id: classId, p_date: date, p_status: status }),
+      status === 'present' ? '전원 출석으로 체크했어요.' : '전체 휴강으로 체크했어요.',
+    );
+  }
+
+  // 이미 선택된 버튼을 다시 누르면 그 학생의 이날 출결을 지운다(잘못 누른 것 되돌리기).
+  async function setOne(studentId, status) {
+    if (!data.session) return;
+    if (data.attendance[studentId] !== status) {
+      run(supabase.from('attendance').upsert({ session_id: data.session.id, student_id: studentId, status }));
+      return;
+    }
+    const pending = data.makeups.filter((m) => m.student_id === studentId && m.missed_session_id === data.session.id && m.status === 'scheduled');
+    if (pending.length && !window.confirm('이 학생에게 잡힌 보강도 같이 취소돼요. 출결을 지울까요?')) return;
+    if (pending.length) {
+      const r = await run(supabase.from('makeups').delete().in('id', pending.map((m) => m.id)));
+      if (!r.ok) return;
+    }
+    run(
+      supabase.from('attendance').delete().eq('session_id', data.session.id).eq('student_id', studentId),
+      '출결을 지웠어요. 다시 골라 주세요.',
+    );
+  }
+
+  // 수업 진행·전체 휴강을 잘못 눌렀을 때: 이날 출결과 아직 안 한 보강을 모두 지운다.
+  async function clearAll() {
+    if (!window.confirm(`${shortDate(date)} 출결을 모두 지울까요? 이날 잡힌 보강(아직 안 한 것)도 같이 취소돼요.`)) return;
+    const r = await run(supabase.from('makeups').delete().eq('missed_session_id', data.session.id).eq('status', 'scheduled'));
+    if (!r.ok) return;
+    run(supabase.from('attendance').delete().eq('session_id', data.session.id), '이날 출결을 모두 지웠어요.');
+  }
+
+  function classMakeup() {
+    run(
+      supabase.rpc('schedule_class_makeup', { p_session_id: data.session.id, p_date: makeupDate }),
+      (n) => (n > 0 ? `${n}명에게 ${monthDay(makeupDate)} 보강을 잡았어요.` : '결석이나 휴강인 학생이 없어서 잡을 보강이 없어요.'),
+    ).then((r) => { if (r.ok) setMakeupDate(''); });
+  }
+
+  if (classes.length === 0) {
+    return (
+      <>
+        <Head date={date} setDate={setDate} />
+        <div className="placeholder"><p>먼저 학생 · 반 관리에서 반을 만들어 주세요.</p></div>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <Head date={date} setDate={setDate} />
+
+      <div className="pills">
+        {classes.map((c) => (
+          <button key={c.id} className={`pill${c.id === classId ? ' on' : ''}`} onClick={() => setClassId(c.id)}>
+            {[c.name, c.schedule, `${c.cycle_length}회차 기준`].filter(Boolean).join(' · ')}
+          </button>
+        ))}
+      </div>
+
+      {current && data && (
+        <>
+          <div className="card session-card">
+            <div className="session-text">
+              <div className="t16">{current.name} {isToday ? '오늘 수업' : `${shortDate(date)} 수업`}</div>
+              <div className="sub13">수업 진행을 누르면 전원 출석으로 체크돼요. 결석이나 개인 휴강만 아래에서 바꿔 주세요.</div>
+              <div className="sub12">잘못 눌렀으면 선택된 버튼을 한 번 더 누르면 지워져요.</div>
+            </div>
+            <button className="btn big primary" disabled={busy || data.students.length === 0} onClick={() => markAll('present')}>수업 진행 · 전체 출석</button>
+            <button className="btn big" disabled={busy || data.students.length === 0} onClick={() => markAll('canceled')}>전체 휴강</button>
+            {Object.keys(data.attendance).length > 0 && (
+              <button className="btn sm ghost" disabled={busy} onClick={clearAll}>이날 출결 지우기</button>
+            )}
+            <div className="divider" />
+            <div className="session-text">
+              <div className="t15">반 전체 보강</div>
+              <div className="sub13">
+                {data.session
+                  ? '날짜를 고르고 보강 잡기를 누르면 이 반 학생 모두의 홈에 보강 일정이 떠요.'
+                  : '먼저 수업 진행이나 전체 휴강을 눌러 이날 출결을 체크해 주세요.'}
+              </div>
+            </div>
+            <input type="date" className="date-big" aria-label="반 전체 보강 날짜" value={makeupDate}
+              min={date} onChange={(e) => setMakeupDate(e.target.value)} disabled={!data.session} />
+            <button className="btn big outline-blue" disabled={busy || !data.session || !makeupDate} onClick={classMakeup}>보강 잡기</button>
+          </div>
+
+          {(view.finishingToday.length > 0 || view.finishedBefore.length > 0) && (
+            <div className="banner">
+              <div>
+                {view.finishingToday.length > 0 && (
+                  <>{isToday ? '오늘' : shortDate(date)} 수업으로 <b>{view.finishingToday.join(', ')}</b> 학생이 {current.cycle_length}회차를 마쳐요. </>
+                )}
+                {view.finishedBefore.length > 0 && (
+                  <><b>{view.finishedBefore.join(', ')}</b> 학생이 회차를 마쳤어요. </>
+                )}
+                총평을 확인하고 보내 주세요.
+              </div>
+              {isTeacher && <Link to="/admin/reports" className="banner-btn">총평 보러 가기</Link>}
+            </div>
+          )}
+
+          <div className="table-wrap">
+            <table className="t">
+              <thead>
+                <tr>
+                  <th scope="col" style={{ width: '13%' }}>이름</th>
+                  <th scope="col" style={{ width: '25%' }}>오늘 출결</th>
+                  <th scope="col" style={{ width: '25%' }}>개별 보강</th>
+                  <th scope="col" style={{ width: '22%' }}>회차 진행</th>
+                  <th scope="col" style={{ width: '15%' }}>상태</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.students.length === 0 && (
+                  <tr><td colSpan={5} className="empty">이 반에 학생이 없어요. 학생 · 반 관리에서 추가해 주세요.</td></tr>
+                )}
+                {data.students.map((s) => (
+                  <StudentRow
+                    key={s.id}
+                    student={s}
+                    date={date}
+                    session={data.session}
+                    status={data.attendance[s.id]}
+                    cycle={view.lastCycle[s.id]}
+                    reportSent={view.lastCycle[s.id] ? data.sentReports.has(view.lastCycle[s.id].id) : false}
+                    makeups={data.makeups.filter((m) => m.student_id === s.id)}
+                    missedStatus={data.missedStatus}
+                    busy={busy}
+                    onStatus={(st) => setOne(s.id, st)}
+                    run={run}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="note">
+            출석과 결석은 회차에 포함되고, 휴강만 빠져요. 보강은 반 전체로 잡거나 학생별로 체크하고 날짜를 고를 수 있어요. 잡힌 보강은 해당 학생·학부모 화면에 보여요. 초등 반은 10회차, 중등 반은 8회차를 채우면 총평 대상으로 넘어가요.
+            휴강을 대신한 보강은 [보강 완료]를 누를 때 회차에 들어가요.
+          </div>
+        </>
+      )}
+
+      {toast && <div className="toast" role="status">{toast}</div>}
+    </>
+  );
+}
+
+function Head({ date, setDate }) {
+  return (
+    <div className="page-head-row">
+      <div className="page-head">
+        <div className="sub">{longDate(date)}</div>
+        <h1>출결</h1>
+      </div>
+      <div className="head-tools">
+        <input type="date" className="date-pill" aria-label="날짜 바꾸기" value={date}
+          onChange={(e) => e.target.value && setDate(e.target.value)} />
+        <div className="tag-pill">선생님 · 조교 공용 화면</div>
+      </div>
+    </div>
+  );
+}
+
+function StudentRow({ student, date, session, status, cycle, reportSent, makeups, missedStatus, busy, onStatus, run }) {
+  const own = session ? makeups.find((m) => m.missed_session_id === session.id && m.status !== 'missed') : null;
+  const [checking, setChecking] = useState(false);
+  const canMakeup = status === 'absent' || status === 'canceled';
+  const checked = Boolean(own) || checking;
+  const due = makeups.filter((m) => m.status === 'scheduled' && m.date <= date);
+  const upcoming = makeups.filter((m) => m.status === 'scheduled' && m.date > date && m.id !== own?.id);
+  const missedLabel = (m) => {
+    const st = missedStatus[`${m.missed_session_id}:${m.student_id}`];
+    return m.missed?.date ? `${shortDate(m.missed.date)} ${st === 'absent' ? '결석' : '휴강'}분` : '보강';
+  };
+
+  async function changeOwnDate(value) {
+    if (!value) return;
+    if (own) {
+      if (own.status === 'scheduled' && own.date !== value) {
+        await run(supabase.from('makeups').update({ date: value }).eq('id', own.id), `${monthDay(value)}로 보강 날짜를 바꿨어요.`);
+      }
+    } else {
+      const r = await run(
+        supabase.from('makeups').insert({ student_id: student.id, missed_session_id: session.id, date: value }),
+        `${student.name} 학생 ${monthDay(value)} 보강을 잡았어요.`,
+      );
+      if (r.ok) setChecking(false);
+    }
+  }
+
+  function toggleCheck(on) {
+    if (on) { setChecking(true); return; }
+    setChecking(false);
+    if (own && own.status === 'scheduled' && window.confirm(`${student.name} 학생의 ${monthDay(own.date)} 보강을 취소할까요?`)) {
+      run(supabase.from('makeups').delete().eq('id', own.id), '보강을 취소했어요.');
+    }
+  }
+
+  // 상태 칸
+  let chip = <span className="plain">진행 중</span>;
+  if (cycle && cycle.counted >= cycle.length) {
+    chip = reportSent ? <span className="plain">총평 보냄</span> : <span className="chip blue">총평 대상</span>;
+  } else if (status === 'canceled') {
+    chip = <span className="chip gray">개인 휴강</span>;
+  } else if (status === 'absent') {
+    chip = <span className="chip orange">{own ? '결석 · 보강 예정' : '결석'}</span>;
+  }
+
+  return (
+    <tr>
+      <th scope="row">{student.name}</th>
+      <td>
+        <div className="seg3" aria-label={`${student.name} 오늘 출결`}>
+          {['present', 'absent', 'canceled'].map((st) => (
+            <button key={st} className={status === st ? `on ${st}` : ''} disabled={!session || busy}
+              onClick={() => onStatus(st)}>{STATUS_LABEL[st]}</button>
+          ))}
+        </div>
+      </td>
+      <td>
+        <div className="makeup-cell">
+          {own?.status === 'done' ? (
+            <span className="sub13">{monthDay(own.date)} 보강 완료</span>
+          ) : (
+            <div className="makeup-line">
+              <label className={`check${checked ? ' on' : ''}`}>
+                <input type="checkbox" checked={checked} disabled={!canMakeup || busy}
+                  onChange={(e) => toggleCheck(e.target.checked)} />보강
+              </label>
+              {checked && (
+                <input type="date" className={`date-sm${own ? ' set' : ''}`} aria-label="보강 날짜"
+                  value={own?.date ?? ''} min={date} onChange={(e) => changeOwnDate(e.target.value)} />
+              )}
+            </div>
+          )}
+          {due.map((m) => (
+            <div key={m.id} className="due">
+              <span>{monthDay(m.date)} 보강 · {missedLabel(m)}</span>
+              <div className="row-actions">
+                <button className="btn sm paid" disabled={busy}
+                  onClick={() => run(supabase.from('makeups').update({ status: 'done' }).eq('id', m.id), '보강 완료로 체크했어요.')}>보강 완료</button>
+                <button className="btn sm ghost" disabled={busy}
+                  onClick={() => window.confirm('못 온 보강으로 처리할까요? 홈의 보강 일정 카드가 사라져요.') &&
+                    run(supabase.from('makeups').update({ status: 'missed' }).eq('id', m.id), '못 온 보강으로 처리했어요.')}>못 옴</button>
+              </div>
+            </div>
+          ))}
+          {upcoming.map((m) => (
+            <div key={m.id} className="sub12">{monthDay(m.date)} 보강 예정 · {missedLabel(m)}</div>
+          ))}
+        </div>
+      </td>
+      <td>
+        {cycle ? (
+          <div className="dots-wrap">
+            <div className="dots">
+              {Array.from({ length: cycle.length }, (_, i) => (
+                <span key={i} className={i < Math.min(cycle.counted, cycle.length) ? 'on' : ''} />
+              ))}
+            </div>
+            <b>{Math.min(cycle.counted, cycle.length)} / {cycle.length}</b>
+          </div>
+        ) : '—'}
+      </td>
+      <td>{chip}</td>
+    </tr>
+  );
+}

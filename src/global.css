@@ -146,3 +146,51 @@ a:hover { color: var(--blue-hover); }
 .btn.block { width: 100%; height: 48px; font-size: 15px; }
 
 .placeholder { min-height: 60vh; display: grid; place-content: center; text-align: center; color: var(--sub); }
+
+/* ── 01 출결 ── */
+.page-head-row { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px; }
+.head-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.tag-pill { font-size: 13px; color: var(--sub); padding: 8px 14px; border-radius: 999px; background: #fff; border: 1px solid #E6E8EC; }
+.date-pill { height: 36px; padding: 0 12px; border-radius: 999px; background: #fff; border: 1px solid #E6E8EC; font-size: 13px; color: var(--text); }
+.pills { display: flex; gap: 8px; flex-wrap: wrap; }
+.pill { height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-size: 14px; color: var(--btn-text); }
+.pill.on { border: 0; background: var(--text); color: #fff; font-weight: 700; }
+.session-card { padding: 16px 20px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.session-text { flex: 1 1 300px; display: flex; flex-direction: column; gap: 2px; }
+.t16 { font-size: 16px; font-weight: 700; }
+.t15 { font-size: 15px; font-weight: 700; }
+.sub13 { font-size: 13px; color: var(--sub); }
+.sub12 { font-size: 12px; color: var(--sub); }
+.divider { flex: 1 1 100%; height: 1px; background: var(--line-soft); }
+.btn.big { height: 48px; padding: 0 18px; border-radius: 12px; font-size: 15px; font-weight: 700; }
+.btn.big.primary { padding: 0 22px; }
+.btn.outline-blue { border-color: var(--blue); color: var(--blue); }
+.btn.outline-blue:disabled, .btn.big:disabled:not(.primary) { border-color: var(--line); color: var(--muted); }
+.date-big { height: 48px; border-radius: 12px; border: 1px solid var(--line); padding: 0 12px; font-size: 15px; color: var(--text); }
+.banner { background: var(--blue-soft); border-radius: 14px; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; font-size: 15px; color: #133B85; }
+.banner-btn { padding: 12px 18px; border-radius: 10px; background: var(--blue); color: #fff; text-decoration: none; font-size: 14px; font-weight: 700; }
+.banner-btn:hover { color: #fff; background: var(--blue-hover); }
+.seg3 { display: inline-grid; grid-template-columns: repeat(3, 60px); background: #F1F2F4; border-radius: 10px; padding: 3px; gap: 3px; }
+.seg3 button { height: 38px; border: 0; border-radius: 8px; background: transparent; color: var(--sub); font-size: 13px; }
+.seg3 button.on { color: #fff; font-weight: 700; }
+.seg3 button.on.present { background: var(--blue); }
+.seg3 button.on.absent { background: var(--orange); }
+.seg3 button.on.canceled { background: var(--sub); }
+.makeup-cell { display: flex; flex-direction: column; gap: 6px; }
+.makeup-line { display: flex; align-items: center; gap: 8px; }
+.check { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--sub); }
+.check.on { color: var(--text); font-weight: 700; }
+.check input { width: 20px; height: 20px; accent-color: var(--blue); margin: 0; }
+.date-sm { height: 38px; border-radius: 8px; border: 1px solid var(--line); padding: 0 8px; font-size: 13px; color: var(--text); }
+.date-sm.set { border-color: var(--blue); }
+.due { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--sub); }
+.dots-wrap { display: flex; align-items: center; gap: 10px; }
+.dots-wrap b { font-size: 14px; }
+.dots { display: flex; gap: 4px; }
+.dots span { width: 12px; height: 12px; border-radius: 50%; background: var(--disabled); }
+.dots span.on { background: var(--blue); }
+.chip { padding: 4px 10px; border-radius: 6px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.chip.blue { background: var(--blue-soft); color: var(--blue-hover); }
+.chip.gray { background: #F1F2F4; color: var(--btn-text); }
+.chip.orange { background: var(--orange-soft); color: var(--orange-btn); }
+.plain { color: var(--sub); font-size: 14px; }

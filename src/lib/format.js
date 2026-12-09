@@ -10,7 +10,7 @@ export function formatPhone(v) {
 export const isPhone = (v) => /^[0-9]{9,11}$/.test(digits(v));
 
 export function monthDay(value) {
-  const d = new Date(value);
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(value) ? fromISODate(value) : new Date(value);
   return `${d.getMonth() + 1}/${d.getDate()}`;
 }
 
@@ -23,6 +23,7 @@ export const cycleRange = (c) => `${c.start_no}–${c.start_no + c.length - 1}�
 
 const MESSAGES = {
   teacher_required: '선생님 계정만 할 수 있어요.',
+  staff_required: '선생님·조교 계정만 할 수 있어요.',
   class_required: '반을 먼저 골라 주세요.',
   not_approved: '승인된 학생이 아니에요.',
   already_registered: '이미 등록된 학생 번호예요.',
@@ -35,6 +36,22 @@ export function errorText(error) {
     if (msg.includes(code)) return text;
   }
   if (msg.includes('duplicate key') && msg.includes('classes_name')) return '같은 이름의 반이 이미 있어요.';
+  if (msg.includes('makeups_one_per_missed')) return '이 수업에 대한 보강이 이미 잡혀 있어요.';
   if (msg.includes('violates foreign key')) return '연결된 기록이 있어서 처리할 수 없어요.';
   return '저장하지 못했어요. 잠시 후 다시 시도해 주세요.';
+}
+
+// 날짜는 'YYYY-MM-DD' 문자열로 다룬다(시간대 밀림 방지).
+const pad = (n) => String(n).padStart(2, '0');
+export const toISODate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export function fromISODate(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+// '12월 9일 화요일'
+export const longDate = (iso) => longToday(fromISODate(iso));
+// '12/9(화)'
+export function shortDate(iso) {
+  const d = fromISODate(iso);
+  return `${d.getMonth() + 1}/${d.getDate()}(${WEEK[d.getDay()]})`;
 }

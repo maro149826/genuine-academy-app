@@ -2,6 +2,7 @@ import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useStaff } from './useStaff';
 import ManagePage from './ManagePage';
+import AttendancePage from './AttendancePage';
 
 // 조교: 출결, 반별 수업 기록까지만. 총평·학생 반 관리는 선생님만.
 const MENU = [
@@ -53,7 +54,7 @@ export default function AdminApp() {
       <main className="admin-main">
         <Routes>
           <Route index element={<Navigate to="attendance" replace />} />
-          <Route path="attendance" element={<Coming step={3} />} />
+          <Route path="attendance" element={<AttendancePage isTeacher={isTeacher} />} />
           <Route path="records" element={<Coming step={4} />} />
           <Route path="reports" element={teacherOnly(<Coming step={5} />)} />
           <Route path="manage" element={teacherOnly(<ManagePage />)} />
