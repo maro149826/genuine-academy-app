@@ -1,0 +1,16 @@
+# 비밀 값
+.env
+.env.*
+!.env.example
+
+# 빌드·의존성
+node_modules/
+dist/
+
+# Supabase CLI 임시 파일
+supabase/.temp/
+
+# 백업(학생 개인정보 포함 가능)
+backup/
+
+.DS_Store

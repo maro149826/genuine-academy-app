@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>학생과 반 관리</title>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+body{margin:0}
+a{color:#1D5FD6}a:hover{color:#1648A8}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;border-radius:14px;background:#FFFFFF}
+.t th,.t td{padding:12px 16px;border-bottom:1px solid #EEF0F3;text-align:left;font-size:14px;vertical-align:middle}
+.t thead th{font-size:12px;color:#5B6270;font-weight:500;background:#FAFAFB}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+</style>
+<div style="min-height: 100vh; background: #F4F5F7; font-family: 'Noto Sans KR', sans-serif; color: #15171C; display: flex; flex-wrap: wrap">
+  <nav style="flex: 1 1 200px; background: #15171C; color: #FFFFFF; padding: 28px 16px; display: flex; flex-direction: column; gap: 4px; box-sizing: border-box">
+    <div style="font-size: 17px; font-weight: 900; letter-spacing: -0.3px; padding: 0 12px 24px">GENUINE<span style="color: #6EA0FF">.</span></div>
+    <a href="01_선생님_출결.html" style="padding: 12px; border-radius: 10px; color: #C9CDD4; text-decoration: none; font-size: 15px">출결</a>
+    <a href="02_선생님_반별수업기록.html" style="padding: 12px; border-radius: 10px; color: #C9CDD4; text-decoration: none; font-size: 15px">반별 수업 기록</a>
+    <a href="03_선생님_총평.html" style="padding: 12px; border-radius: 10px; color: #C9CDD4; text-decoration: none; font-size: 15px">총평 · 결제 요청</a>
+    <a href="04_선생님_학생반관리.html" style="padding: 12px; border-radius: 10px; background: #2A2D35; color: #FFFFFF; text-decoration: none; font-size: 15px; font-weight: 700">학생 · 반 관리</a>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <div style="font-size: 14px; color: #5B6270">반 3개 · 학생 22명</div>
+      <h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.5px">학생 · 반 관리</h1>
+    </div>
+
+    <div style="background: #FFF1E8; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+      <div style="font-size: 16px; font-weight: 700; color: #7C2D12">가입 승인 대기 2명 <span style="font-size: 13px; font-weight: 400">· 이름과 전화번호를 원생 명단과 확인하고 반을 정해 주세요</span></div>
+      <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: #FFFFFF; border-radius: 12px; padding: 12px 16px">
+        <div style="flex: 1 1 180px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 700">윤채원</span><span style="font-size: 13px; color: #5B6270">010-****-2841 · 12/9 가입</span></div>
+        <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #5B6270">반<select style="height: 40px; border-radius: 10px; border: 1px solid #D9DCE1; padding: 0 10px; font-family: inherit; font-size: 14px; color: #15171C"><option>중2 B반</option><option>초5 A반</option><option>중3 A반</option></select></label>
+        <button style="height: 40px; padding: 0 18px; border: 0; border-radius: 10px; background: #1D5FD6; color: #FFFFFF; font-family: inherit; font-size: 14px; font-weight: 700">승인</button>
+        <button style="height: 40px; padding: 0 14px; border: 1px solid #D9DCE1; border-radius: 10px; background: #FFFFFF; font-family: inherit; font-size: 14px; color: #3D434D">거절</button>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: #FFFFFF; border-radius: 12px; padding: 12px 16px">
+        <div style="flex: 1 1 180px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 700">강시우</span><span style="font-size: 13px; color: #5B6270">010-****-7302 · 12/8 가입</span></div>
+        <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #5B6270">반<select style="height: 40px; border-radius: 10px; border: 1px solid #D9DCE1; padding: 0 10px; font-family: inherit; font-size: 14px; color: #8A919C"><option>반 선택</option><option>초5 A반</option><option>중2 B반</option><option>중3 A반</option></select></label>
+        <button disabled style="height: 40px; padding: 0 18px; border: 0; border-radius: 10px; background: #DDE1E6; color: #5B6270; font-family: inherit; font-size: 14px; font-weight: 700">승인</button>
+        <button style="height: 40px; padding: 0 14px; border: 1px solid #D9DCE1; border-radius: 10px; background: #FFFFFF; font-family: inherit; font-size: 14px; color: #3D434D">거절</button>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+      <section style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 12px">
+        <div style="font-size: 13px; font-weight: 700; color: #5B6270">반</div>
+        <a href="#" style="background: #FFFFFF; border-radius: 14px; padding: 16px; text-decoration: none; color: #15171C; display: flex; flex-direction: column; gap: 4px; border: 1.5px solid transparent">
+          <span style="font-size: 15px; font-weight: 700">초5 A반</span><span style="font-size: 13px; color: #5B6270">월·수·금 4:00 · 10회차 기준 · 7명</span></a>
+        <a href="#" style="background: #FFFFFF; border-radius: 14px; padding: 16px; text-decoration: none; color: #15171C; display: flex; flex-direction: column; gap: 4px; border: 1.5px solid #1D5FD6">
+          <span style="font-size: 15px; font-weight: 700">중2 B반</span><span style="font-size: 13px; color: #5B6270">화·목 6:00 · 8회차 기준 · 6명</span></a>
+        <a href="#" style="background: #FFFFFF; border-radius: 14px; padding: 16px; text-decoration: none; color: #15171C; display: flex; flex-direction: column; gap: 4px; border: 1.5px solid transparent">
+          <span style="font-size: 15px; font-weight: 700">중3 A반</span><span style="font-size: 13px; color: #5B6270">화·목 8:00 · 8회차 기준 · 9명</span></a>
+        <button style="height: 48px; border: 1.5px dashed #B8BEC8; border-radius: 14px; background: transparent; font-family: inherit; font-size: 14px; color: #3D434D">+ 반 만들기</button>
+      </section>
+
+      <section style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+        <div style="background: #FFFFFF; border-radius: 16px; padding: 20px; display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end">
+          <label style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #5B6270">반 이름<input value="중2 B반" style="height: 44px; border-radius: 10px; border: 1px solid #D9DCE1; padding: 0 12px; font-family: inherit; font-size: 15px; color: #15171C"></label>
+          <label style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #5B6270">수업 시간<input value="화·목 6:00" style="height: 44px; border-radius: 10px; border: 1px solid #D9DCE1; padding: 0 12px; font-family: inherit; font-size: 15px; color: #15171C"></label>
+          <div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #5B6270">결제 회차 기준
+            <div style="display: inline-grid; grid-template-columns: repeat(2, 72px); background: #F1F2F4; border-radius: 10px; padding: 3px; gap: 3px"><button style="height: 38px; border: 0; border-radius: 8px; background: #1D5FD6; color: #FFFFFF; font-family: inherit; font-size: 13px; font-weight: 700">8회</button><button style="height: 38px; border: 0; border-radius: 8px; background: transparent; color: #5B6270; font-family: inherit; font-size: 13px">10회</button></div>
+          </div>
+        </div>
+
+        <div style="overflow-x: auto">
+        <table class="t">
+          <thead>
+            <tr>
+              <th scope="col" style="width: 16%">이름</th>
+              <th scope="col" style="width: 20%">학부모 연락처 (직접 입력)</th>
+              <th scope="col" style="width: 30%">학부모 전용 링크</th>
+              <th scope="col" style="width: 34%">관리</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row" style="font-weight: 500">김민준</th>
+              <td><input value="010-****-1184" aria-label="학부모 연락처" style="width: 140px; box-sizing: border-box; height: 36px; border-radius: 8px; border: 1px solid #D9DCE1; padding: 0 10px; font-family: inherit; font-size: 13px; color: #15171C"></td>
+              <td><div style="display: flex; gap: 6px"><button style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #D9DCE1; background: #FFFFFF; font-family: inherit; font-size: 13px">링크 복사</button><button style="height: 36px; padding: 0 12px; border-radius: 8px; border: 0; background: transparent; font-family: inherit; font-size: 13px; color: #5B6270">새로 만들기</button></div></td>
+              <td><div style="display: flex; gap: 6px"><button style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #D9DCE1; background: #FFFFFF; font-family: inherit; font-size: 13px">반 옮기기</button><button style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #F3C9B0; background: #FFFFFF; font-family: inherit; font-size: 13px; color: #9A3412">퇴원 처리</button></div></td>
+            </tr>
+            <tr>
+              <th scope="row" style="font-weight: 500">이서윤</th>
+              <td><input value="010-****-5520" aria-label="학부모 연락처" style="width: 140px; box-sizing: border-box; height: 36px; border-radius: 8px; border: 1px solid #D9DCE1; padding: 0 10px; font-family: inherit; font-size: 13px; color: #15171C"></td>
+              <td><div style="display: flex; gap: 6px"><button style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #D9DCE1; background: #FFFFFF; font-family: inherit; font-size: 13px">링크 복사</button><button style="height: 36px; padding: 0 12px; border-radius: 8px; border: 0; background: transparent; font-family: inherit; font-size: 13px; color: #5B6270">새로 만들기</button></div></td>
+              <td><div style="display: flex; gap: 6px"><button style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #D9DCE1; background: #FFFFFF; font-family: inherit; font-size: 13px">반 옮기기</button><button style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #F3C9B0; background: #FFFFFF; font-family: inherit; font-size: 13px; color: #9A3412">퇴원 처리</button></div></td>
+            </tr>
+            <tr>
+              <th scope="row" style="font-weight: 500">박지호</th>
+              <td><input value="010-****-0937" aria-label="학부모 연락처" style="width: 140px; box-sizing: border-box; height: 36px; border-radius: 8px; border: 1px solid #D9DCE1; padding: 0 10px; font-family: inherit; font-size: 13px; color: #15171C"></td>
+              <td><div style="display: flex; gap: 6px"><button style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #D9DCE1; background: #FFFFFF; font-family: inherit; font-size: 13px">링크 복사</button><button style="height: 36px; padding: 0 12px; border-radius: 8px; border: 0; background: transparent; font-family: inherit; font-size: 13px; color: #5B6270">새로 만들기</button></div></td>
+              <td><div style="display: flex; gap: 6px"><button style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #D9DCE1; background: #FFFFFF; font-family: inherit; font-size: 13px">반 옮기기</button><button style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #F3C9B0; background: #FFFFFF; font-family: inherit; font-size: 13px; color: #9A3412">퇴원 처리</button></div></td>
+            </tr>
+            <tr>
+              <th scope="row" style="font-weight: 500">최하은</th>
+              <td><input value="010-****-4416" aria-label="학부모 연락처" style="width: 140px; box-sizing: border-box; height: 36px; border-radius: 8px; border: 1px solid #D9DCE1; padding: 0 10px; font-family: inherit; font-size: 13px; color: #15171C"></td>
+              <td><div style="display: flex; gap: 6px"><button style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #D9DCE1; background: #FFFFFF; font-family: inherit; font-size: 13px">링크 복사</button><button style="height: 36px; padding: 0 12px; border-radius: 8px; border: 0; background: transparent; font-family: inherit; font-size: 13px; color: #5B6270">새로 만들기</button></div></td>
+              <td><div style="display: flex; gap: 6px"><button style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #D9DCE1; background: #FFFFFF; font-family: inherit; font-size: 13px">반 옮기기</button><button style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #F3C9B0; background: #FFFFFF; font-family: inherit; font-size: 13px; color: #9A3412">퇴원 처리</button></div></td>
+            </tr>
+            <tr>
+              <th scope="row" style="font-weight: 500">정우진</th>
+              <td><input value="010-****-8853" aria-label="학부모 연락처" style="width: 140px; box-sizing: border-box; height: 36px; border-radius: 8px; border: 1px solid #D9DCE1; padding: 0 10px; font-family: inherit; font-size: 13px; color: #15171C"></td>
+              <td><div style="display: flex; gap: 6px"><button style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #D9DCE1; background: #FFFFFF; font-family: inherit; font-size: 13px">링크 복사</button><button style="height: 36px; padding: 0 12px; border-radius: 8px; border: 0; background: transparent; font-family: inherit; font-size: 13px; color: #5B6270">새로 만들기</button></div></td>
+              <td><div style="display: flex; gap: 6px"><button style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #D9DCE1; background: #FFFFFF; font-family: inherit; font-size: 13px">반 옮기기</button><button style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #F3C9B0; background: #FFFFFF; font-family: inherit; font-size: 13px; color: #9A3412">퇴원 처리</button></div></td>
+            </tr>
+            <tr>
+              <th scope="row" style="font-weight: 500">한도윤</th>
+              <td><input value="010-****-2069" aria-label="학부모 연락처" style="width: 140px; box-sizing: border-box; height: 36px; border-radius: 8px; border: 1px solid #D9DCE1; padding: 0 10px; font-family: inherit; font-size: 13px; color: #15171C"></td>
+              <td><div style="display: flex; gap: 6px"><button style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #D9DCE1; background: #FFFFFF; font-family: inherit; font-size: 13px">링크 복사</button><button style="height: 36px; padding: 0 12px; border-radius: 8px; border: 0; background: transparent; font-family: inherit; font-size: 13px; color: #5B6270">새로 만들기</button></div></td>
+              <td><div style="display: flex; gap: 6px"><button style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #D9DCE1; background: #FFFFFF; font-family: inherit; font-size: 13px">반 옮기기</button><button style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #F3C9B0; background: #FFFFFF; font-family: inherit; font-size: 13px; color: #9A3412">퇴원 처리</button></div></td>
+            </tr>
+          </tbody>
+        </table>
+        </div>
+        <div style="font-size: 13px; line-height: 1.6; color: #5B6270">학부모 연락처는 선생님이 직접 입력해요(학생 가입 때 받은 번호는 학생 번호). 링크를 새로 만들면 예전 링크는 바로 막혀요. 퇴원 처리하면 학생 앱과 학부모 링크가 모두 막히고, 기록은 남아요.</div>
+      </section>
+    </div>
+  </main>
+</div>
+</body>
+</html>

@@ -1,28 +1,21 @@
-# 제뉴인학원 앱
+# 제뉴인학원 수업 기록 앱
 
-학생 PWA와 관리자 대시보드, 학부모 리포트 프로토타입을 하나의 Vite 프로젝트로 실행합니다.
+선생님·조교용 PC 웹과 학생·학부모용 모바일 웹(전용 링크). 화면 디자인 기준은 `genuine-design/`.
 
-## 실행
+## Supabase
 
-```bash
+프로젝트: 제뉴인-학생앱 (`dpbawxhkoiflwtulisof`). "제뉴인"(출결 앱) 프로젝트와 다르다.
+
+SQL Editor에서 순서대로 실행한다.
+
+1. `supabase/001_drop_old_app.sql`: 예전 앱의 표·함수 삭제. 예전 앱 표가 없으면 아무것도 지우지 않고 멈춘다.
+2. `supabase/002_schema.sql`: 새 표, 회차 계산, RLS, 가입·승인·링크 함수. public이 비어 있을 때만 실행된다.
+3. `supabase/003_add_staff.sql`: 선생님·조교 계정 연결(계정마다 한 번).
+
+## 개발
+
+```
+cp .env.example .env   # VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY
 npm install
 npm run dev
 ```
-
-- 학생 앱: `http://localhost:5173/`
-- 관리자 대시보드: `http://localhost:5173/admin`
-- 학부모 리포트: `http://localhost:5173/report?key=demo`
-
-## 데모 계정
-
-- 승인 계정: `민지` / `010-0000-0000`
-- 승인 대기 계정: `박준서` / `010-1234-5603`
-- 이용 종료 계정: `오지훈` / `010-1234-5607`
-
-로그인 상태는 브라우저 `localStorage`에 저장됩니다. 로그아웃하면 다른 상태를 확인할 수 있습니다.
-
-## 현재 범위
-
-기존 화면 프로토타입을 실행 가능한 React 앱으로 연결하고, 학생 상태별 접근 차단, 관리자 회원/출석/콘텐츠/공지 화면, 학부모 리포트, 로컬 QR 생성, PWA 메타데이터를 포함합니다.
-
-실서비스 전환 시에는 `demoAccounts`와 프로토타입 내부 seed state를 Supabase Auth/DB/Storage API로 교체해야 합니다. 특히 학생의 `status`는 앱 진입 및 API 요청 때 서버에서 다시 조회하고, 제출 완료 숙제는 DB 정책과 서버 API에서도 수정/재제출을 거부해야 합니다. `service_role` 키는 브라우저 코드에 넣지 않습니다.

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>선생님 출결</title>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+body{margin:0}
+a{color:#1D5FD6}a:hover{color:#1648A8}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;border-radius:14px;background:#FFFFFF}
+.t th,.t td{padding:12px 16px;border-bottom:1px solid #EEF0F3;text-align:left;font-size:14px;vertical-align:middle}
+.t thead th{font-size:12px;color:#5B6270;font-weight:500;background:#FAFAFB}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+</style>
+<div style="min-height: 100vh; background: #F4F5F7; font-family: 'Noto Sans KR', sans-serif; color: #15171C; display: flex; flex-wrap: wrap">
+  <nav style="flex: 1 1 200px; background: #15171C; color: #FFFFFF; padding: 28px 16px; display: flex; flex-direction: column; gap: 4px; box-sizing: border-box">
+    <div style="font-size: 17px; font-weight: 900; letter-spacing: -0.3px; padding: 0 12px 24px">GENUINE<span style="color: #6EA0FF">.</span></div>
+    <a href="01_선생님_출결.html" style="padding: 12px; border-radius: 10px; background: #2A2D35; color: #FFFFFF; text-decoration: none; font-size: 15px; font-weight: 700">출결</a>
+    <a href="02_선생님_반별수업기록.html" style="padding: 12px; border-radius: 10px; color: #C9CDD4; text-decoration: none; font-size: 15px">반별 수업 기록</a>
+    <a href="03_선생님_총평.html" style="padding: 12px; border-radius: 10px; color: #C9CDD4; text-decoration: none; font-size: 15px">총평 · 결제 요청</a>
+    <a href="04_선생님_학생반관리.html" style="padding: 12px; border-radius: 10px; color: #C9CDD4; text-decoration: none; font-size: 15px">학생 · 반 관리</a>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+    <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <div style="font-size: 14px; color: #5B6270">12월 9일 화요일</div>
+        <h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.5px">출결</h1>
+      </div>
+      <div style="font-size: 13px; color: #5B6270; padding: 8px 14px; border-radius: 999px; background: #FFFFFF; border: 1px solid #E6E8EC">선생님 · 조교 공용 화면</div>
+    </div>
+
+    <div style="display: flex; gap: 8px; flex-wrap: wrap">
+      <button style="height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid #D9DCE1; background: #FFFFFF; font-family: inherit; font-size: 14px; color: #3D434D">초5 A반 · 4:00 · 10회차 기준</button>
+      <button style="height: 44px; padding: 0 18px; border-radius: 999px; border: 0; background: #15171C; font-family: inherit; font-size: 14px; font-weight: 700; color: #FFFFFF">중2 B반 · 6:00 · 8회차 기준</button>
+      <button style="height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid #D9DCE1; background: #FFFFFF; font-family: inherit; font-size: 14px; color: #3D434D">중3 A반 · 8:00 · 8회차 기준</button>
+    </div>
+
+    <div style="background: #FFFFFF; border-radius: 16px; padding: 16px 20px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+      <div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 2px">
+        <div style="font-size: 16px; font-weight: 700">중2 B반 오늘 수업</div>
+        <div style="font-size: 13px; color: #5B6270">수업 진행을 누르면 전원 출석으로 체크돼요. 결석이나 개인 휴강만 아래에서 바꿔 주세요.</div>
+      </div>
+      <button style="height: 48px; padding: 0 22px; border: 0; border-radius: 12px; background: #1D5FD6; color: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 700">수업 진행 · 전체 출석</button>
+      <button style="height: 48px; padding: 0 18px; border: 1px solid #D9DCE1; border-radius: 12px; background: #FFFFFF; color: #3D434D; font-family: inherit; font-size: 15px; font-weight: 700">전체 휴강</button>
+      <div style="flex: 1 1 100%; height: 1px; background: #EEF0F3"></div>
+      <div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 2px">
+        <div style="font-size: 15px; font-weight: 700">반 전체 보강</div>
+        <div style="font-size: 13px; color: #5B6270">날짜를 고르고 보강 잡기를 누르면 이 반 학생 모두의 홈에 보강 일정이 떠요.</div>
+      </div>
+      <input type="date" aria-label="반 전체 보강 날짜" style="height: 48px; border-radius: 12px; border: 1px solid #D9DCE1; padding: 0 12px; font-family: inherit; font-size: 15px; color: #15171C">
+      <button style="height: 48px; padding: 0 18px; border: 1px solid #1D5FD6; border-radius: 12px; background: #FFFFFF; color: #1D5FD6; font-family: inherit; font-size: 15px; font-weight: 700">보강 잡기</button>
+    </div>
+
+    <div style="background: #EAF1FD; border-radius: 14px; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap">
+      <div style="font-size: 15px; color: #133B85">오늘 수업으로 <b>김민준, 이서윤</b> 학생이 8회차를 마쳐요. 총평을 확인하고 보내 주세요.</div>
+      <a href="03_선생님_총평.html" style="padding: 12px 18px; border-radius: 10px; background: #1D5FD6; color: #FFFFFF; text-decoration: none; font-size: 14px; font-weight: 700">총평 보러 가기</a>
+    </div>
+
+    <div style="overflow-x: auto">
+    <table class="t">
+      <thead>
+        <tr>
+          <th scope="col" style="width: 13%">이름</th>
+          <th scope="col" style="width: 25%">오늘 출결</th>
+          <th scope="col" style="width: 25%">개별 보강</th>
+          <th scope="col" style="width: 22%">회차 진행</th>
+          <th scope="col" style="width: 15%">상태</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row" style="font-weight: 500">김민준</th>
+          <td><div style="display: inline-grid; grid-template-columns: repeat(3, 60px); background: #F1F2F4; border-radius: 10px; padding: 3px; gap: 3px"><button style="height: 38px; border: 0; border-radius: 8px; background: #1D5FD6; color: #FFFFFF; font-family: inherit; font-size: 13px; font-weight: 700">출석</button><button style="height: 38px; border: 0; border-radius: 8px; background: transparent; color: #5B6270; font-family: inherit; font-size: 13px">결석</button><button style="height: 38px; border: 0; border-radius: 8px; background: transparent; color: #5B6270; font-family: inherit; font-size: 13px">휴강</button></div></td>
+          <td><label style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #5B6270"><input type="checkbox" style="width: 20px; height: 20px; accent-color: #1D5FD6">보강</label></td>
+          <td><div style="display: flex; align-items: center; gap: 10px"><div style="display: flex; gap: 4px"><span style="width: 12px; height: 12px; border-radius: 50%; background: #1D5FD6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #1D5FD6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #1D5FD6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #1D5FD6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #1D5FD6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #1D5FD6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #1D5FD6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #1D5FD6"></span></div><span style="font-size: 14px; font-weight: 700">8 / 8</span></div></td>
+          <td><span style="padding: 4px 10px; border-radius: 6px; background: #EAF1FD; color: #1648A8; font-size: 13px; font-weight: 700">총평 대상</span></td>
+        </tr>
+        <tr>
+          <th scope="row" style="font-weight: 500">이서윤</th>
+          <td><div style="display: inline-grid; grid-template-columns: repeat(3, 60px); background: #F1F2F4; border-radius: 10px; padding: 3px; gap: 3px"><button style="height: 38px; border: 0; border-radius: 8px; background: #1D5FD6; color: #FFFFFF; font-family: inherit; font-size: 13px; font-weight: 700">출석</button><button style="height: 38px; border: 0; border-radius: 8px; background: transparent; color: #5B6270; font-family: inherit; font-size: 13px">결석</button><button style="height: 38px; border: 0; border-radius: 8px; background: transparent; color: #5B6270; font-family: inherit; font-size: 13px">휴강</button></div></td>
+          <td><label style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #5B6270"><input type="checkbox" style="width: 20px; height: 20px; accent-color: #1D5FD6">보강</label></td>
+          <td><div style="display: flex; align-items: center; gap: 10px"><div style="display: flex; gap: 4px"><span style="width: 12px; height: 12px; border-radius: 50%; background: #1D5FD6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #1D5FD6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #1D5FD6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #1D5FD6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #1D5FD6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #1D5FD6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #1D5FD6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #1D5FD6"></span></div><span style="font-size: 14px; font-weight: 700">8 / 8</span></div></td>
+          <td><span style="padding: 4px 10px; border-radius: 6px; background: #EAF1FD; color: #1648A8; font-size: 13px; font-weight: 700">총평 대상</span></td>
+        </tr>
+        <tr>
+          <th scope="row" style="font-weight: 500">박지호</th>
+          <td><div style="display: inline-grid; grid-template-columns: repeat(3, 60px); background: #F1F2F4; border-radius: 10px; padding: 3px; gap: 3px"><button style="height: 38px; border: 0; border-radius: 8px; background: #1D5FD6; color: #FFFFFF; font-family: inherit; font-size: 13px; font-weight: 700">출석</button><button style="height: 38px; border: 0; border-radius: 8px; background: transparent; color: #5B6270; font-family: inherit; font-size: 13px">결석</button><button style="height: 38px; border: 0; border-radius: 8px; background: transparent; color: #5B6270; font-family: inherit; font-size: 13px">휴강</button></div></td>
+          <td><label style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #5B6270"><input type="checkbox" style="width: 20px; height: 20px; accent-color: #1D5FD6">보강</label></td>
+          <td><div style="display: flex; align-items: center; gap: 10px"><div style="display: flex; gap: 4px"><span style="width: 12px; height: 12px; border-radius: 50%; background: #1D5FD6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #1D5FD6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #1D5FD6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #1D5FD6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #1D5FD6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #DDE1E6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #DDE1E6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #DDE1E6"></span></div><span style="font-size: 14px; font-weight: 700">5 / 8</span></div></td>
+          <td><span style="color: #5B6270; font-size: 14px">진행 중</span></td>
+        </tr>
+        <tr>
+          <th scope="row" style="font-weight: 500">최하은</th>
+          <td><div style="display: inline-grid; grid-template-columns: repeat(3, 60px); background: #F1F2F4; border-radius: 10px; padding: 3px; gap: 3px"><button style="height: 38px; border: 0; border-radius: 8px; background: transparent; color: #5B6270; font-family: inherit; font-size: 13px">출석</button><button style="height: 38px; border: 0; border-radius: 8px; background: transparent; color: #5B6270; font-family: inherit; font-size: 13px">결석</button><button style="height: 38px; border: 0; border-radius: 8px; background: #5B6270; color: #FFFFFF; font-family: inherit; font-size: 13px; font-weight: 700">휴강</button></div></td>
+          <td><div style="display: flex; align-items: center; gap: 8px"><label style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700"><input type="checkbox" checked style="width: 20px; height: 20px; accent-color: #1D5FD6">보강</label><input type="date" value="2026-12-12" aria-label="보강 날짜" style="height: 38px; border-radius: 8px; border: 1px solid #1D5FD6; padding: 0 8px; font-family: inherit; font-size: 13px; color: #15171C"></div></td>
+          <td><div style="display: flex; align-items: center; gap: 10px"><div style="display: flex; gap: 4px"><span style="width: 12px; height: 12px; border-radius: 50%; background: #1D5FD6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #1D5FD6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #DDE1E6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #DDE1E6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #DDE1E6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #DDE1E6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #DDE1E6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #DDE1E6"></span></div><span style="font-size: 14px; font-weight: 700">2 / 8</span></div></td>
+          <td><span style="padding: 4px 10px; border-radius: 6px; background: #F1F2F4; color: #3D434D; font-size: 13px; font-weight: 700">개인 휴강</span></td>
+        </tr>
+        <tr>
+          <th scope="row" style="font-weight: 500">정우진</th>
+          <td><div style="display: inline-grid; grid-template-columns: repeat(3, 60px); background: #F1F2F4; border-radius: 10px; padding: 3px; gap: 3px"><button style="height: 38px; border: 0; border-radius: 8px; background: #1D5FD6; color: #FFFFFF; font-family: inherit; font-size: 13px; font-weight: 700">출석</button><button style="height: 38px; border: 0; border-radius: 8px; background: transparent; color: #5B6270; font-family: inherit; font-size: 13px">결석</button><button style="height: 38px; border: 0; border-radius: 8px; background: transparent; color: #5B6270; font-family: inherit; font-size: 13px">휴강</button></div></td>
+          <td><label style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #5B6270"><input type="checkbox" style="width: 20px; height: 20px; accent-color: #1D5FD6">보강</label></td>
+          <td><div style="display: flex; align-items: center; gap: 10px"><div style="display: flex; gap: 4px"><span style="width: 12px; height: 12px; border-radius: 50%; background: #1D5FD6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #1D5FD6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #1D5FD6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #1D5FD6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #1D5FD6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #1D5FD6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #DDE1E6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #DDE1E6"></span></div><span style="font-size: 14px; font-weight: 700">6 / 8</span></div></td>
+          <td><span style="color: #5B6270; font-size: 14px">진행 중</span></td>
+        </tr>
+        <tr>
+          <th scope="row" style="font-weight: 500">한도윤</th>
+          <td><div style="display: inline-grid; grid-template-columns: repeat(3, 60px); background: #F1F2F4; border-radius: 10px; padding: 3px; gap: 3px"><button style="height: 38px; border: 0; border-radius: 8px; background: transparent; color: #5B6270; font-family: inherit; font-size: 13px">출석</button><button style="height: 38px; border: 0; border-radius: 8px; background: #C2410C; color: #FFFFFF; font-family: inherit; font-size: 13px; font-weight: 700">결석</button><button style="height: 38px; border: 0; border-radius: 8px; background: transparent; color: #5B6270; font-family: inherit; font-size: 13px">휴강</button></div></td>
+          <td><div style="display: flex; align-items: center; gap: 8px"><label style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700"><input type="checkbox" checked style="width: 20px; height: 20px; accent-color: #1D5FD6">보강</label><input type="date" value="2026-12-11" aria-label="보강 날짜" style="height: 38px; border-radius: 8px; border: 1px solid #1D5FD6; padding: 0 8px; font-family: inherit; font-size: 13px; color: #15171C"></div></td>
+          <td><div style="display: flex; align-items: center; gap: 10px"><div style="display: flex; gap: 4px"><span style="width: 12px; height: 12px; border-radius: 50%; background: #1D5FD6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #1D5FD6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #1D5FD6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #1D5FD6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #DDE1E6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #DDE1E6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #DDE1E6"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #DDE1E6"></span></div><span style="font-size: 14px; font-weight: 700">4 / 8</span></div></td>
+          <td><span style="padding: 4px 10px; border-radius: 6px; background: #FFF1E8; color: #9A3412; font-size: 13px; font-weight: 700">결석 · 보강 예정</span></td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+    <div style="font-size: 13px; line-height: 1.6; color: #5B6270">출석과 결석은 회차에 포함되고, 휴강만 빠져요. 보강은 반 전체로 잡거나 학생별로 체크하고 날짜를 고를 수 있어요. 잡힌 보강은 해당 학생·학부모 화면에 보여요. 초등 반은 10회차, 중등 반은 8회차를 채우면 총평 대상으로 넘어가요.</div>
+  </main>
+</div>
+</body>
+</html>
