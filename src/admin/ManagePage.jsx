@@ -3,6 +3,7 @@
 //   전용 링크를 학생용·학부모용으로 나눔(총평은 학부모 링크로만).
 // 시안에 더한 것: 결제 열(선생님만, 진행 중인 회차 기준), 퇴원한 학생 목록과 삭제.
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { cycleRange, digits, errorText, formatPhone, isPhone, monthDay } from '../lib/format';
 import { useToast } from '../lib/useToast';
@@ -327,6 +328,7 @@ function StudentRow({ student, classes, cycle, paid, run, showToast }) {
           </div>
         ) : (
           <div className="row-actions">
+            <Link className="btn sm" to={`/admin/counsel?student=${student.id}`}>상담</Link>
             <button className="btn sm" onClick={() => setMoving(true)} disabled={classes.length < 2}>반 옮기기</button>
             <button className="btn sm warn" onClick={() => {
               if (window.confirm(`${student.name} 학생을 퇴원 처리할까요? 학생 앱과 학부모 링크가 모두 막히고, 기록은 남아요.`)) {
