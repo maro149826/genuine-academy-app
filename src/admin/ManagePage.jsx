@@ -328,7 +328,7 @@ function StudentRow({ student, classes, cycle, paid, run, showToast }) {
           </div>
         ) : (
           <div className="row-actions">
-            <Link className="btn sm" to={`/admin/counsel?student=${student.id}`}>상담</Link>
+            <Link className="btn sm" to={`/admin/counsel?name=${encodeURIComponent(student.name)}`}>상담</Link>
             <button className="btn sm" onClick={() => setMoving(true)} disabled={classes.length < 2}>반 옮기기</button>
             <button className="btn sm warn" onClick={() => {
               if (window.confirm(`${student.name} 학생을 퇴원 처리할까요? 학생 앱과 학부모 링크가 모두 막히고, 기록은 남아요.`)) {
