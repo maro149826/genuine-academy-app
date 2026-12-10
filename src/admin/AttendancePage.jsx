@@ -14,6 +14,7 @@ export default function AttendancePage({ isTeacher }) {
   const [classId, setClassId] = useState(null);
   const [data, setData] = useState(null);
   const [makeupDate, setMakeupDate] = useState('');
+  const [extraDate, setExtraDate] = useState('');
   const [busy, setBusy] = useState(false);
   const [toast, showToast] = useToast();
 
@@ -78,8 +79,15 @@ export default function AttendancePage({ isTeacher }) {
     for (const c of data.cycles) lastCycle[c.student_id] = c;
     const unsent = data.cycles.filter((c) => c.counted >= c.length && !data.sentReports.has(c.id));
     const names = (list) => [...new Set(list.map((c) => data.students.find((s) => s.id === c.student_id)?.name).filter(Boolean))];
+    // 빠진 수업 없이 더 하는 추가 보강(아직 안 한 것)을 날짜별로
+    const extras = {};
+    for (const m of data.makeups) {
+      if (m.missed_session_id || m.status !== 'scheduled') continue;
+      (extras[m.date] ??= []).push(m);
+    }
     return {
       lastCycle,
+      extras: Object.entries(extras).sort(([a], [b]) => a.localeCompare(b)),
       finishingToday: names(unsent.filter((c) => c.last_date === date)),
       finishedBefore: names(unsent.filter((c) => c.last_date !== date)),
     };
@@ -139,6 +147,23 @@ export default function AttendancePage({ isTeacher }) {
     ).then((r) => { if (r.ok) setMakeupDate(''); });
   }
 
+  // 추가 보강: 빠진 수업 없이 반 전체에 더 하는 수업. 회차에는 들어가지 않는다.
+  function classExtra() {
+    const already = new Set(data.makeups.filter((m) => !m.missed_session_id && m.status === 'scheduled' && m.date === extraDate).map((m) => m.student_id));
+    const rows = data.students.filter((s) => !already.has(s.id)).map((s) => ({ student_id: s.id, date: extraDate }));
+    if (rows.length === 0) { showToast('이 날짜에 모두 추가 보강이 이미 잡혀 있어요.'); return; }
+    const group = crypto.randomUUID();
+    run(
+      supabase.from('makeups').insert(rows.map((r) => ({ ...r, group_id: group }))),
+      `${rows.length}명에게 ${monthDay(extraDate)} 추가 보강을 잡았어요.`,
+    ).then((r) => { if (r.ok) setExtraDate(''); });
+  }
+
+  function cancelExtras(day, list) {
+    if (!window.confirm(`${monthDay(day)} 추가 보강 ${list.length}명을 모두 취소할까요?`)) return;
+    run(supabase.from('makeups').delete().in('id', list.map((m) => m.id)), `${monthDay(day)} 추가 보강을 취소했어요.`);
+  }
+
   if (classes.length === 0) {
     return (
       <>
@@ -185,6 +210,20 @@ export default function AttendancePage({ isTeacher }) {
             <input type="date" className="date-big" aria-label="반 전체 보강 날짜" value={makeupDate}
               min={date} onChange={(e) => setMakeupDate(e.target.value)} disabled={!data.session} />
             <button className="btn big outline-blue" disabled={busy || !data.session || !makeupDate} onClick={classMakeup}>보강 잡기</button>
+            <div className="divider" />
+            <div className="session-text">
+              <div className="t15">추가 보강</div>
+              <div className="sub13">시험기간처럼 빠진 수업 없이 더 하는 수업이에요. 회차에는 들어가지 않아요.</div>
+              {view.extras.map(([day, list]) => (
+                <div key={day} className="extra-line">
+                  <span className="sub13">{monthDay(day)} 추가 보강 · {list.length}명</span>
+                  <button className="btn sm ghost" disabled={busy} onClick={() => cancelExtras(day, list)}>취소</button>
+                </div>
+              ))}
+            </div>
+            <input type="date" className="date-big" aria-label="반 전체 추가 보강 날짜" value={extraDate}
+              onChange={(e) => setExtraDate(e.target.value)} />
+            <button className="btn big outline-blue" disabled={busy || !extraDate || data.students.length === 0} onClick={classExtra}>반 전체 추가 보강</button>
           </div>
 
           {(view.finishingToday.length > 0 || view.finishedBefore.length > 0) && (
@@ -238,7 +277,7 @@ export default function AttendancePage({ isTeacher }) {
           </div>
           <div className="note">
             출석과 결석은 회차에 포함되고, 휴강만 빠져요. 보강은 반 전체로 잡거나 학생별로 체크하고 날짜를 고를 수 있어요. 잡힌 보강은 해당 학생·학부모 화면에 보여요. 초등 반은 10회차, 중등 반은 8회차를 채우면 총평 대상으로 넘어가요.
-            휴강을 대신한 보강은 [보강 완료]를 누를 때 회차에 들어가요.
+            휴강을 대신한 보강은 [보강 완료]를 누를 때 회차에 들어가요. 추가 보강은 회차에 들어가지 않아요.
             처음 등록할 때는 회차 진행의 점을 눌러 학생마다 지금 몇 회차인지 맞춰 주세요. 그다음부터는 수업 진행을 누를 때마다 각자의 횟수에서 이어서 세요.
           </div>
         </>
@@ -268,14 +307,34 @@ function Head({ date, setDate }) {
 function StudentRow({ student, date, session, status, cycle, reportSent, makeups, missedStatus, busy, onStatus, run }) {
   const own = session ? makeups.find((m) => m.missed_session_id === session.id && m.status !== 'missed') : null;
   const [checking, setChecking] = useState(false);
+  const [addingExtra, setAddingExtra] = useState(false);
   const canMakeup = status === 'absent' || status === 'canceled';
   const checked = Boolean(own) || checking;
   const due = makeups.filter((m) => m.status === 'scheduled' && m.date <= date);
   const upcoming = makeups.filter((m) => m.status === 'scheduled' && m.date > date && m.id !== own?.id);
   const missedLabel = (m) => {
     const st = missedStatus[`${m.missed_session_id}:${m.student_id}`];
+    if (!m.missed_session_id) return '추가';
     return m.missed?.date ? `${shortDate(m.missed.date)} ${st === 'absent' ? '결석' : '휴강'}분` : '보강';
   };
+
+  async function addExtra(value) {
+    if (!value) return;
+    if (makeups.some((m) => !m.missed_session_id && m.status === 'scheduled' && m.date === value)) {
+      setAddingExtra(false);
+      return;
+    }
+    const r = await run(
+      supabase.from('makeups').insert({ student_id: student.id, date: value }),
+      `${student.name} 학생 ${monthDay(value)} 추가 보강을 잡았어요.`,
+    );
+    if (r.ok) setAddingExtra(false);
+  }
+
+  function cancelExtra(m) {
+    if (!window.confirm(`${student.name} 학생의 ${monthDay(m.date)} 추가 보강을 취소할까요?`)) return;
+    run(supabase.from('makeups').delete().eq('id', m.id), '추가 보강을 취소했어요.');
+  }
 
   async function changeOwnDate(value) {
     if (!value) return;
@@ -339,7 +398,7 @@ function StudentRow({ student, date, session, status, cycle, reportSent, makeups
           )}
           {due.map((m) => (
             <div key={m.id} className="due">
-              <span>{monthDay(m.date)} 보강 · {missedLabel(m)}</span>
+              <span>{monthDay(m.date)} {m.missed_session_id ? `보강 · ${missedLabel(m)}` : '추가 보강'}</span>
               <div className="row-actions">
                 <button className="btn sm paid" disabled={busy}
                   onClick={() => run(supabase.from('makeups').update({ status: 'done' }).eq('id', m.id), '보강 완료로 체크했어요.')}>보강 완료</button>
@@ -350,8 +409,22 @@ function StudentRow({ student, date, session, status, cycle, reportSent, makeups
             </div>
           ))}
           {upcoming.map((m) => (
-            <div key={m.id} className="sub12">{monthDay(m.date)} 보강 예정 · {missedLabel(m)}</div>
+            <div key={m.id} className="sub12 upcoming-line">
+              {monthDay(m.date)} {m.missed_session_id ? `보강 예정 · ${missedLabel(m)}` : '추가 보강 예정'}
+              {!m.missed_session_id && (
+                <button className="link-btn" disabled={busy} onClick={() => cancelExtra(m)}>취소</button>
+              )}
+            </div>
           ))}
+          {addingExtra ? (
+            <div className="makeup-line">
+              <input type="date" className="date-sm" aria-label={`${student.name} 추가 보강 날짜`} autoFocus
+                onChange={(e) => addExtra(e.target.value)} />
+              <button className="link-btn" onClick={() => setAddingExtra(false)}>닫기</button>
+            </div>
+          ) : (
+            <button className="link-btn" disabled={busy} onClick={() => setAddingExtra(true)}>+ 추가 보강</button>
+          )}
         </div>
       </td>
       <td>
