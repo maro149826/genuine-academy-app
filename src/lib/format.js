@@ -68,3 +68,7 @@ export function dayShort(iso) {
   const d = fromISODate(iso);
   return `${d.getMonth() + 1}/${d.getDate()} ${WEEK[d.getDay()]}`;
 }
+
+// '18:30:00' → '18:30'
+export const hhmm = (t) => (t ? t.slice(0, 5) : '');
+export const atTime = (t) => (t ? ` ${hhmm(t)}` : '');

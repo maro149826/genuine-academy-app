@@ -188,6 +188,8 @@ a:hover { color: var(--blue-hover); }
 .link-btn:disabled { color: var(--muted); cursor: default; }
 .upcoming-line { display: flex; align-items: center; gap: 8px; }
 .extra-line { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.date-time { display: flex; gap: 8px; flex-wrap: wrap; }
+.makeup-line.wrap { flex-wrap: wrap; }
 .dots-wrap { display: flex; align-items: center; gap: 10px; }
 .dots-wrap b { font-size: 14px; }
 .dots { display: flex; gap: 4px; }

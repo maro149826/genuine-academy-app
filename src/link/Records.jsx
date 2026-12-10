@@ -1,6 +1,6 @@
 // 기준 시안: genuine-design/06_학생학부모_지난기록.html
 import { Link, useSearchParams } from 'react-router-dom';
-import { cycleRange, dayShort, monthDay } from '../lib/format';
+import { atTime, cycleRange, dayShort, monthDay } from '../lib/format';
 import { BottomNav, Chevron } from './ui';
 import { cycleSummary, findReport, lessonsByCycle, num, vocabParts } from './model';
 
@@ -93,7 +93,7 @@ function LessonRow({ l }) {
   if (l.attendance === 'absent' || l.attendance === 'canceled') {
     const word = l.attendance === 'absent' ? '결석' : '휴강';
     if (l.makeup) {
-      chips.push([`${word} · ${monthDay(l.makeup.date)} 보강${l.makeup.status === 'done' ? '' : ' 예정'}`, 'gray']);
+      chips.push([`${word} · ${monthDay(l.makeup.date)}${atTime(l.makeup.time)} 보강${l.makeup.status === 'done' ? '' : ' 예정'}`, 'gray']);
     } else {
       chips.push([word, l.attendance === 'absent' ? 'orange' : 'gray']);
     }

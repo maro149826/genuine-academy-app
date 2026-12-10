@@ -20,6 +20,7 @@ SQL Editor에서 순서대로 실행한다.
 10. `supabase/010_link_view.sql`: 학생·학부모 링크 화면(05–09)이 쓰는 데이터. 총평은 학부모 링크에만.
 11. `supabase/011_counseling.sql`: 상담 일정·상담 일지(선생님만).
 12. `supabase/012_counsel_simple.sql`: 상담을 이름 · 기존/신규 · 날짜·시간 · 일지로 단순하게.
+13. `supabase/013_makeup_time.sql`: 보강에 시간(선택) 추가.
 
 체험 데이터: `supabase/demo/demo_seed.sql`(넣기), `supabase/demo/demo_cleanup.sql`(지우기).
 

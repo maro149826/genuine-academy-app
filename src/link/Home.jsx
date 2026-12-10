@@ -1,7 +1,7 @@
 // 기준 시안: genuine-design/05_학생학부모_홈.html, 09_학생학부모_보강있을때홈.html
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { cycleRange, dayShort, longDate, shortDate } from '../lib/format';
+import { atTime, cycleRange, dayShort, longDate, shortDate } from '../lib/format';
 import { BottomNav, Chevron } from './ui';
 import { currentCycle, num, vocabParts } from './model';
 
@@ -47,7 +47,7 @@ export default function Home({ view, h }) {
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16" /><path d="M9 3v4" /><path d="M15 3v4" /></svg>
               <span>보강 일정</span>
             </div>
-            <div className="m-makeup-date">{longDate(m.date)}</div>
+            <div className="m-makeup-date">{longDate(m.date)}{atTime(m.time)}</div>
             <div className="m-makeup-text">
               {m.missed_date
                 ? `${shortDate(m.missed_date)} ${m.missed_status === 'canceled' ? '휴강' : '결석'}한 수업 보강이에요.${m.missed_progress ? ` 놓친 진도: ${m.missed_progress}` : ''}`
