@@ -402,12 +402,15 @@ tr.away th, tr.away td { color: var(--sub); }
 .m-nav a { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; text-decoration: none; color: var(--sub); font-size: 12px; }
 .m-nav a.on { color: var(--blue); font-weight: 700; }
 
-.m-notice { background: var(--comment); border: 1px solid #F1E2B8; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
-.m-notice-head { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--text); }
-.m-notice-date { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--sub); }
-.m-notice-body { font-size: 14px; line-height: 1.55; color: var(--text); white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere;
+.m-notice { min-height: 70dvh; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 12px; padding: 24px; text-align: center; }
+
+/* 반 공지 카드 (학생·학부모 홈) */
+.m-board { background: var(--comment); border: 1px solid #F1E2B8; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.m-board-head { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--text); }
+.m-board-date { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--sub); }
+.m-board-body { font-size: 14px; line-height: 1.55; color: var(--text); white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-.m-notice-body.open { display: block; -webkit-line-clamp: unset; line-clamp: none; overflow: visible; }
-.m-notice-more { align-self: flex-start; background: none; border: 0; padding: 2px 0; font-size: 13px; font-weight: 700; color: var(--sub); cursor: pointer; }
+.m-board-body.open { display: block; -webkit-line-clamp: unset; line-clamp: none; overflow: visible; }
+.m-board-more { align-self: flex-start; background: none; border: 0; padding: 2px 0; font-size: 13px; font-weight: 700; color: var(--sub); cursor: pointer; }
 .btn.sm.primary { color: #fff; }
 .btn.sm.primary:disabled { color: var(--sub); }

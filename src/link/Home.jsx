@@ -176,15 +176,15 @@ function Notice({ notice }) {
   }, [notice.body, open]);
 
   return (
-    <div className="m-notice">
-      <div className="m-notice-head">
+    <div className="m-board">
+      <div className="m-board-head">
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z" /><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M18.5 5.5a9 9 0 0 1 0 13" /></svg>
         <span>반 공지</span>
-        <span className="m-notice-date">{dayShort(notice.date)}</span>
+        <span className="m-board-date">{dayShort(notice.date)}</span>
       </div>
-      <div ref={bodyRef} className={`m-notice-body${open ? ' open' : ''}`}>{notice.body}</div>
+      <div ref={bodyRef} className={`m-board-body${open ? ' open' : ''}`}>{notice.body}</div>
       {(long || open) && (
-        <button className="m-notice-more" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <button className="m-board-more" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
           {open ? '접기' : '더보기'}
         </button>
       )}
