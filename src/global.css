@@ -444,3 +444,10 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 .headcount b { font-size: 18px; color: var(--text); }
 .headcount .headcount-total { background: var(--blue-soft); border-color: transparent; }
 .headcount .headcount-total b { font-size: 22px; color: var(--blue-hover); }
+
+/* 반 공지 */
+.notice-input { width: 100%; min-height: 88px; resize: vertical; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 14px; line-height: 1.6; color: var(--text); }
+.m-notice { background: var(--comment); border: 1px solid #F1E2B8; border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+.m-notice-head { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--text); }
+.m-notice-date { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--sub); }
+.m-notice-body { font-size: 15px; line-height: 1.6; color: var(--text); white-space: pre-wrap; word-break: keep-all; }
