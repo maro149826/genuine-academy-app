@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase';
 import { errorText, longDate, shortDate, toISODate } from '../lib/format';
 import { useToast } from '../lib/useToast';
 
-const EMPTY_FORM = { progress: '', noticeOn: false, notice: '', testEnabled: false, testName: '', testMax: '', homeworkDue: '', vocabHomework: true, homework: [] };
+const EMPTY_FORM = { progress: '', testEnabled: false, testName: '', testMax: '', homeworkDue: '', vocabHomework: true, homework: [] };
 const num = (v) => (v === '' || v == null ? null : Number(v));
 const intText = (v) => String(v).replace(/[^0-9]/g, '').slice(0, 4);
 const scoreText = (v) => String(v).replace(/[^0-9.]/g, '').slice(0, 6);
@@ -52,7 +52,7 @@ export default function RecordsPage() {
     const [st, se] = await Promise.all([
       supabase.from('students').select('id, name').eq('class_id', classId).eq('status', 'approved').order('name'),
       supabase.from('sessions')
-        .select('id, progress, notice, test_enabled, test_name, test_max, homework_due, vocab_homework, homework_items(id, content, position)')
+        .select('id, progress, test_enabled, test_name, test_max, homework_due, vocab_homework, homework_items(id, content, position)')
         .eq('class_id', classId).eq('date', date).maybeSingle(),
     ]);
     if (st.error || se.error) { showToast('불러오지 못했어요. 새로고침해 주세요.'); return; }
@@ -70,8 +70,6 @@ export default function RecordsPage() {
     }
     setForm(session ? {
       progress: session.progress ?? '',
-      noticeOn: Boolean(session.notice),
-      notice: session.notice ?? '',
       testEnabled: session.test_enabled,
       testName: session.test_name ?? '',
       testMax: session.test_max ?? '',
@@ -110,7 +108,6 @@ export default function RecordsPage() {
   );
 
   function validate() {
-    if (form.noticeOn && !form.notice.trim()) return '공지 내용을 적어 주세요. 공지를 안 올리려면 체크를 풀어 주세요.';
     if (form.testEnabled && (!form.testName.trim() || !(num(form.testMax) > 0))) return '시험 이름과 만점을 적어 주세요.';
     for (const s of loaded.students) {
       const r = rows[s.id];
@@ -133,7 +130,6 @@ export default function RecordsPage() {
         class_id: classId,
         date,
         progress: form.progress.trim(),
-        notice: form.noticeOn ? form.notice.trim() : null,
         test_enabled: form.testEnabled,
         test_name: form.testEnabled ? form.testName.trim() : null,
         test_max: form.testEnabled ? num(form.testMax) : null,
@@ -192,7 +188,7 @@ export default function RecordsPage() {
   // 이날 수업 기록 지우기: 진도·시험·숙제·학생별 기록을 지운다. 출결은 출결 화면 것이라 그대로 둔다.
   async function clearDay() {
     if (!loaded?.sessionId) return;
-    if (!window.confirm(`${shortDate(date)} ${current?.name ?? ''} 수업 기록을 모두 지울까요?\n진도 · 공지 · 숙제 · 시험 · 단어 · 오답 정리 · 코멘트가 지워지고, 학생·학부모 화면에서도 사라져요. 출결은 그대로 남아요.`)) return;
+    if (!window.confirm(`${shortDate(date)} ${current?.name ?? ''} 수업 기록을 모두 지울까요?\n진도 · 숙제 · 시험 · 단어 · 오답 정리 · 코멘트가 지워지고, 학생·학부모 화면에서도 사라져요. 출결은 그대로 남아요.`)) return;
     setSaving(true);
     try {
       const id = loaded.sessionId;
@@ -205,7 +201,7 @@ export default function RecordsPage() {
         if (e3) throw e3;
       } else {
         const { error: e3 } = await supabase.from('sessions').update({
-          progress: '', notice: null, test_enabled: false, test_name: null, test_max: null, homework_due: null, vocab_homework: true,
+          progress: '', test_enabled: false, test_name: null, test_max: null, homework_due: null, vocab_homework: true,
         }).eq('id', id);
         if (e3) throw e3;
       }
@@ -250,17 +246,7 @@ export default function RecordsPage() {
                 <div className="sub12">학생 앱과 학부모 화면에 오늘 배운 것으로 보여요.</div>
               </div>
 
-              <div className="card stack12">
-                <label className="check-title">
-                  <input type="checkbox" checked={form.noticeOn} onChange={(e) => editForm({ noticeOn: e.target.checked })} />반 공지 올리기
-                </label>
-                {form.noticeOn && (
-                  <textarea className="notice-input" aria-label="반 공지 내용" value={form.notice}
-                    placeholder="예) 다음 주 수요일은 시험 대비로 30분 일찍 시작해요."
-                    onChange={(e) => editForm({ notice: e.target.value })} />
-                )}
-                <div className="sub12">필요한 날만 체크하세요. 저장하면 이 반 학생·학부모 홈에 7일 동안 보여요.</div>
-              </div>
+              {current && <NoticeCard key={current.id} klass={current} onToast={showToast} />}
 
               <div className="card stack12">
                 <label className="check-title">
@@ -352,7 +338,7 @@ export default function RecordsPage() {
           </div>
 
           <div className="save-bar">
-            <div>저장하면 진도 · 공지 · 숙제 · 오답 정리 · 단어 점수 · 재시험 · 시험 점수 · 코멘트가 학생과 학부모 화면에 바로 보여요.</div>
+            <div>저장하면 진도 · 숙제 · 오답 정리 · 단어 점수 · 재시험 · 시험 점수 · 코멘트가 학생과 학부모 화면에 바로 보여요.</div>
             <button disabled={saving} onClick={save}>{saving ? '저장 중…' : dirty ? '저장하기' : '저장됨'}</button>
           </div>
         </>
@@ -446,3 +432,67 @@ function RecordRow({ student, row, away, testEnabled, onChange }) {
   );
 }
 
+
+// 반 공지: 반마다 하나. 내릴 때까지 학생·학부모 홈에 계속 보인다.
+// 수업 기록 저장과 따로 바로 저장된다. 체크를 끄면 바로 내려간다.
+function NoticeCard({ klass, onToast }) {
+  const [saved, setSaved] = useState(null); // { notice, notice_at }
+  const [on, setOn] = useState(false);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    supabase.from('classes').select('notice, notice_at').eq('id', klass.id).single().then(({ data, error }) => {
+      if (error) { onToast('공지를 불러오지 못했어요. 새로고침해 주세요.'); return; }
+      setSaved(data);
+      setOn(Boolean(data.notice));
+      setText(data.notice ?? '');
+    });
+  }, [klass.id, onToast]);
+
+  async function put(body, okText) {
+    setBusy(true);
+    const { error } = await supabase.rpc('set_class_notice', { p_class_id: klass.id, p_notice: body });
+    setBusy(false);
+    if (error) { onToast(errorText(error)); return false; }
+    setSaved({ notice: body, notice_at: body ? new Date().toISOString() : null });
+    onToast(okText);
+    return true;
+  }
+
+  async function toggle(next) {
+    if (next) { setOn(true); return; }
+    if (!saved?.notice) { setOn(false); setText(''); return; }
+    if (!window.confirm(`${klass.name} 공지를 내릴까요? 학생·학부모 화면에서 바로 사라져요.`)) return;
+    if (await put(null, '공지를 내렸어요.')) { setOn(false); setText(''); }
+  }
+
+  if (!saved) return null;
+  const body = text.trim();
+  const changed = body !== (saved.notice ?? '');
+
+  return (
+    <div className="card stack12">
+      <label className="check-title">
+        <input type="checkbox" checked={on} disabled={busy} onChange={(e) => toggle(e.target.checked)} />반 공지
+      </label>
+      {on && (
+        <>
+          <textarea className="notice-input" aria-label="반 공지 내용" value={text}
+            placeholder="예) 다음 주 수요일은 시험 대비로 30분 일찍 시작해요."
+            onChange={(e) => setText(e.target.value)} />
+          <div className="row-between wrap">
+            <div className="sub12">
+              {saved.notice ? `${shortDate(toISODate(new Date(saved.notice_at)))}에 올린 공지가 보이고 있어요.` : '아직 올리지 않았어요.'}
+            </div>
+            <button className="btn sm primary" disabled={busy || !body || !changed}
+              onClick={() => put(body, saved.notice ? '공지를 바꿨어요.' : '공지를 올렸어요.')}>
+              {saved.notice ? '공지 바꾸기' : '공지 올리기'}
+            </button>
+          </div>
+        </>
+      )}
+      <div className="sub12">올린 공지는 내릴 때까지 이 반 학생·학부모 홈에 계속 보여요. 체크를 끄면 바로 내려가요.</div>
+    </div>
+  );
+}

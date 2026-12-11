@@ -22,6 +22,7 @@ SQL Editor에서 순서대로 실행한다.
 12. `supabase/012_counsel_simple.sql`: 상담을 이름 · 기존/신규 · 날짜·시간 · 일지로 단순하게.
 13. `supabase/013_makeup_time.sql`: 보강에 시간(선택) 추가.
 14. `supabase/014_class_notice.sql`: 반 공지(수업 기록에서 체크한 날만).
+15. `supabase/015_class_notice_keep.sql`: 반 공지를 반마다 하나로, 내릴 때까지 계속 보이게.
 
 체험 데이터: `supabase/demo/demo_seed.sql`(넣기), `supabase/demo/demo_cleanup.sql`(지우기).
 

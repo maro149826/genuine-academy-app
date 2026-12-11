@@ -451,3 +451,5 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 .m-notice-head { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--text); }
 .m-notice-date { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--sub); }
 .m-notice-body { font-size: 15px; line-height: 1.6; color: var(--text); white-space: pre-wrap; word-break: keep-all; }
+.btn.sm.primary { color: #fff; }
+.btn.sm.primary:disabled { color: var(--sub); }
