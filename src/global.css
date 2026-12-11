@@ -436,3 +436,11 @@ tr.away th, tr.away td { color: var(--sub); }
 .counsel-person.on { background: var(--blue-soft); }
 .counsel-detail { flex: 1 1 420px; min-width: 0; }
 a.btn { display: inline-flex; align-items: center; text-decoration: none; }
+
+/* 학생 · 반 관리: 총 인원 */
+.headcount { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.headcount > div { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border-radius: 12px; background: var(--card); border: 1px solid var(--line-soft); min-width: 88px; }
+.headcount span { font-size: 12px; color: var(--sub); }
+.headcount b { font-size: 18px; color: var(--text); }
+.headcount .headcount-total { background: var(--blue-soft); border-color: transparent; }
+.headcount .headcount-total b { font-size: 22px; color: var(--blue-hover); }

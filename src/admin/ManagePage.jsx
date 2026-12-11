@@ -60,6 +60,16 @@ export default function ManagePage() {
     for (const s of approved) m[s.class_id] = (m[s.class_id] ?? 0) + 1;
     return m;
   }, [approved]);
+  // 학년별 인원: 반 이름 첫 글자(초·중·고)로 나눈다
+  const byLevel = useMemo(() => {
+    const m = { 초: 0, 중: 0, 고: 0, 기타: 0 };
+    const nameOf = Object.fromEntries(classes.map((c) => [c.id, c.name]));
+    for (const s of approved) {
+      const k = (nameOf[s.class_id] ?? '')[0];
+      m[k in m ? k : '기타'] += 1;
+    }
+    return m;
+  }, [approved, classes]);
   const current = classes.find((c) => c.id === selected);
   const roster = approved.filter((s) => s.class_id === selected);
   const withdrawn = students.filter((s) => s.status === 'withdrawn' && s.class_id === selected);
@@ -82,6 +92,18 @@ export default function ManagePage() {
       <div className="page-head">
         <div className="sub">반 {classes.length}개 · 학생 {approved.length}명</div>
         <h1>학생 · 반 관리</h1>
+      </div>
+
+      <div className="headcount">
+        <div className="headcount-total">
+          <span>총 재원생</span>
+          <b>{approved.length}명</b>
+        </div>
+        {[['초', '초등'], ['중', '중등'], ['고', '고등'], ['기타', '기타']].map(([k, label]) => (
+          (k !== '기타' || byLevel[k] > 0) && (
+            <div key={k} className="headcount-item"><span>{label}</span><b>{byLevel[k]}명</b></div>
+          )
+        ))}
       </div>
 
       <div className="manage-cols">
