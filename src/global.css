@@ -402,54 +402,12 @@ tr.away th, tr.away td { color: var(--sub); }
 .m-nav a { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; text-decoration: none; color: var(--sub); font-size: 12px; }
 .m-nav a.on { color: var(--blue); font-weight: 700; }
 
-.m-notice { min-height: 70dvh; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 12px; padding: 24px; text-align: center; }
-
-/* 선생님 총평: 학부모 화면 미리보기 */
-.preview-overlay { position: fixed; inset: 0; background: rgba(21, 23, 28, 0.55); display: flex; justify-content: center; align-items: flex-start; overflow-y: auto; padding: 32px 16px; z-index: 50; }
-.preview-frame { width: 390px; max-width: 100%; border-radius: 24px; overflow: hidden; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25); background: var(--bg); }
-.preview-bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: var(--card); border-bottom: 1px solid var(--line); font-size: 13px; color: var(--sub); }
-.preview-frame .m-page { min-height: 0; }
-
-/* 상담 (선생님만) */
-.counsel-form { display: grid; grid-template-columns: minmax(160px, 1.4fr) auto minmax(150px, 1fr) minmax(120px, 0.8fr) auto; gap: 12px; align-items: end; }
-.counsel-form .counsel-add { height: 48px; padding: 0 22px; }
-@media (max-width: 900px) { .counsel-form { grid-template-columns: 1fr 1fr; } .counsel-form .counsel-add { grid-column: 1 / -1; } }
-.counsel-kind { height: 48px; grid-template-columns: repeat(2, 64px); }
-.counsel-kind button { height: 42px; }
-.counsel-list { padding-top: 4px; padding-bottom: 4px; display: flex; flex-direction: column; }
-.counsel-row { padding: 14px 0; border-bottom: 1px solid var(--line-soft); }
-.counsel-row:last-child { border-bottom: 0; }
-.counsel-row-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14px; }
-.counsel-when-text { font-weight: 700; min-width: 110px; }
-.counsel-actions { margin-left: auto; display: flex; gap: 6px; }
-.counsel-kind-chip { padding: 2px 8px; border-radius: 6px; background: #F1F2F4; color: var(--btn-text); font-size: 12px; font-weight: 700; }
-.counsel-kind-chip.new { background: var(--orange-soft); color: var(--orange-btn); }
-.counsel-label { padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; background: var(--orange-soft); color: var(--orange); }
-.counsel-label.today { background: var(--blue-soft); color: var(--blue-hover); }
-.counsel-text { margin-top: 8px; font-size: 14px; line-height: 1.7; white-space: pre-wrap; }
-.counsel-when { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 420px; }
-.counsel-note { min-height: 120px; padding: 10px 12px; line-height: 1.6; resize: vertical; font-size: 14px; color: var(--text); background: #fff; }
-.counsel-people { flex: 0 1 240px; padding: 8px; display: flex; flex-direction: column; gap: 2px; max-height: 520px; overflow-y: auto; }
-.counsel-person { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 0; border-radius: 10px; background: transparent; text-align: left; font-size: 14px; color: var(--text); }
-.counsel-person .sub12 { margin-left: auto; }
-.counsel-person:hover { background: var(--bg); }
-.counsel-person.on { background: var(--blue-soft); }
-.counsel-detail { flex: 1 1 420px; min-width: 0; }
-a.btn { display: inline-flex; align-items: center; text-decoration: none; }
-
-/* 학생 · 반 관리: 총 인원 */
-.headcount { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
-.headcount > div { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border-radius: 12px; background: var(--card); border: 1px solid var(--line-soft); min-width: 88px; }
-.headcount span { font-size: 12px; color: var(--sub); }
-.headcount b { font-size: 18px; color: var(--text); }
-.headcount .headcount-total { background: var(--blue-soft); border-color: transparent; }
-.headcount .headcount-total b { font-size: 22px; color: var(--blue-hover); }
-
-/* 반 공지 */
-.notice-input { width: 100%; min-height: 88px; resize: vertical; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 14px; line-height: 1.6; color: var(--text); }
-.m-notice { background: var(--comment); border: 1px solid #F1E2B8; border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
-.m-notice-head { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--text); }
+.m-notice { background: var(--comment); border: 1px solid #F1E2B8; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.m-notice-head { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--text); }
 .m-notice-date { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--sub); }
-.m-notice-body { font-size: 15px; line-height: 1.6; color: var(--text); white-space: pre-wrap; word-break: keep-all; }
+.m-notice-body { font-size: 14px; line-height: 1.55; color: var(--text); white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.m-notice-body.open { display: block; -webkit-line-clamp: unset; line-clamp: none; overflow: visible; }
+.m-notice-more { align-self: flex-start; background: none; border: 0; padding: 2px 0; font-size: 13px; font-weight: 700; color: var(--sub); cursor: pointer; }
 .btn.sm.primary { color: #fff; }
 .btn.sm.primary:disabled { color: var(--sub); }

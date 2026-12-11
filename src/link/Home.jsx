@@ -1,5 +1,5 @@
 // 기준 시안: genuine-design/05_학생학부모_홈.html, 09_학생학부모_보강있을때홈.html
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { atTime, cycleRange, dayShort, longDate, shortDate } from '../lib/format';
 import { BottomNav, Chevron } from './ui';
@@ -41,16 +41,7 @@ export default function Home({ view, h }) {
           )}
         </div>
 
-        {(view.notices ?? []).map((n) => (
-          <div key={n.date} className="m-notice">
-            <div className="m-notice-head">
-              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z" /><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M18.5 5.5a9 9 0 0 1 0 13" /></svg>
-              <span>반 공지</span>
-              <span className="m-notice-date">{dayShort(n.date)}</span>
-            </div>
-            <div className="m-notice-body">{n.body}</div>
-          </div>
-        ))}
+        {(view.notices ?? []).map((n) => <Notice key={n.date} notice={n} />)}
 
         {view.makeups.map((m) => (
           <div key={m.id} className="m-makeup">
@@ -171,4 +162,32 @@ function Results({ lesson, rec }) {
 
 function DoneChip({ done }) {
   return <span className={`m-chip ${done ? 'blue' : 'orange'}`}>{done ? '해옴' : '안 해옴'}</span>;
+}
+
+// 반 공지: 처음엔 두 줄만. 넘치면 [더보기]로 글 길이만큼 펼친다.
+function Notice({ notice }) {
+  const bodyRef = useRef(null);
+  const [open, setOpen] = useState(false);
+  const [long, setLong] = useState(false);
+
+  useLayoutEffect(() => {
+    const el = bodyRef.current;
+    if (el && !open) setLong(el.scrollHeight > el.clientHeight + 1);
+  }, [notice.body, open]);
+
+  return (
+    <div className="m-notice">
+      <div className="m-notice-head">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z" /><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M18.5 5.5a9 9 0 0 1 0 13" /></svg>
+        <span>반 공지</span>
+        <span className="m-notice-date">{dayShort(notice.date)}</span>
+      </div>
+      <div ref={bodyRef} className={`m-notice-body${open ? ' open' : ''}`}>{notice.body}</div>
+      {(long || open) && (
+        <button className="m-notice-more" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+          {open ? '접기' : '더보기'}
+        </button>
+      )}
+    </div>
+  );
 }
