@@ -24,7 +24,7 @@ export function cycleSummary(lessons) {
   for (const l of lessons) {
     if (l.no != null) {
       counted += 1;
-      if (l.attendance === 'present' || (l.attendance === 'canceled' && l.makeup?.status === 'done')) attended += 1;
+      if (l.attendance === 'present' || l.attendance === 'extra' || (l.attendance === 'canceled' && l.makeup?.status === 'done')) attended += 1;
     }
     const r = l.record;
     if (r?.homework_done != null) { hwChecked += 1; if (r.homework_done) hwDone += 1; }

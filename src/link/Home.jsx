@@ -53,7 +53,7 @@ export default function Home({ view, h }) {
             <div className="m-makeup-text">
               {m.missed_date
                 ? `${shortDate(m.missed_date)} ${m.missed_status === 'canceled' ? '휴강' : '결석'}한 수업 보강이에요.${m.missed_progress ? ` 놓친 진도: ${m.missed_progress}` : ''}`
-                : '추가 보강 수업이에요.'}
+                : m.counts ? '추가 보강 수업이에요. 회차에 포함돼요.' : '추가 보강 수업이에요.'}
             </div>
           </div>
         ))}

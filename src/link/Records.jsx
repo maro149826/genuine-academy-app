@@ -90,6 +90,8 @@ function CycleDetail({ cycle, lessons, report, h }) {
 function LessonRow({ l }) {
   const r = l.record;
   const chips = [];
+  const extra = l.attendance === 'extra';
+  if (extra) chips.push([`추가 보강${atTime(l.makeup?.time)} · 회차 포함`, 'blue']);
   if (l.attendance === 'absent' || l.attendance === 'canceled') {
     const word = l.attendance === 'absent' ? '결석' : '휴강';
     if (l.makeup) {
@@ -114,7 +116,7 @@ function LessonRow({ l }) {
         <span className="m-sub12">{dayShort(l.date)}</span>
       </div>
       <div className="m-lesson-main">
-        <div className={`m-t15 m500${l.progress ? '' : ' m-sub'}`}>{l.progress || '진도 기록 없음'}</div>
+        <div className={`m-t15 m500${l.progress ? '' : ' m-sub'}`}>{l.progress || (extra ? '추가 보강 수업' : '진도 기록 없음')}</div>
         {chips.length > 0 && (
           <div className="m-chip-row">
             {chips.map(([text, tone]) => <span key={text} className={`m-chip sm ${tone}`}>{text}</span>)}
