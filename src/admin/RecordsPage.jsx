@@ -2,7 +2,7 @@
 // 시안에 더한 것: 날짜 고르기, 숙제 마감일 고르기, 결정된 단어 결과를 눌러 다시 고르기.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { errorText, longDate, shortDate, toISODate } from '../lib/format';
+import { dayShort, errorText, longDate, shortDate, toISODate } from '../lib/format';
 import { useToast } from '../lib/useToast';
 
 const EMPTY_FORM = { progress: '', testEnabled: false, testName: '', testMax: '', homeworkDue: '', vocabHomework: true, homework: [] };
@@ -38,6 +38,7 @@ export default function RecordsPage() {
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [toast, showToast] = useToast();
+  const [pastTick, setPastTick] = useState(0);
 
   useEffect(() => {
     supabase.from('classes').select('id, name').order('name').then(({ data, error }) => {
@@ -81,6 +82,7 @@ export default function RecordsPage() {
     setRows(Object.fromEntries(st.data.map((s) => [s.id, byStudent[s.id] ? rowFromRecord(byStudent[s.id]) : emptyRow()])));
     setLoaded({ students: st.data, attendance, existing: new Set(records.map((r) => r.student_id)), sessionId: session?.id ?? null });
     setDirty(false);
+    setPastTick((t) => t + 1);
   }, [classId, date, showToast]);
 
   useEffect(() => { setLoaded(null); load(); }, [load]);
@@ -292,6 +294,11 @@ export default function RecordsPage() {
               {loaded.sessionId && (
                 <button className="btn sm warn" style={{ alignSelf: 'flex-start' }} disabled={saving} onClick={guard(clearDay)}>이날 수업 기록 지우기</button>
               )}
+
+              {classId && (
+                <PastLessons classId={classId} date={date} refresh={pastTick} onToast={showToast}
+                  onPick={(d) => d !== date && guard(setDate)(d)} />
+              )}
             </section>
 
             <section className="records-right">
@@ -493,6 +500,59 @@ function NoticeCard({ klass, onToast }) {
         </>
       )}
       <div className="sub12">올린 공지는 내릴 때까지 이 반 학생·학부모 홈에 계속 보여요. 체크를 끄면 바로 내려가요.</div>
+    </div>
+  );
+}
+
+// 지난 수업: 이 반에서 기록한 수업을 최신순으로. 누르면 그날 기록을 연다.
+const PAST_PAGE = 15;
+function PastLessons({ classId, date, refresh, onToast, onPick }) {
+  const [list, setList] = useState(null);
+  const [limit, setLimit] = useState(PAST_PAGE);
+
+  useEffect(() => { setLimit(PAST_PAGE); }, [classId]);
+
+  useEffect(() => {
+    let alive = true;
+    supabase.from('sessions')
+      .select('id, date, progress, test_enabled, test_name, homework_items(count), student_records(count)')
+      .eq('class_id', classId)
+      .order('date', { ascending: false })
+      .limit(limit + 1)
+      .then(({ data, error }) => {
+        if (!alive) return;
+        if (error) { onToast('지난 수업을 불러오지 못했어요.'); return; }
+        setList(data);
+      });
+    return () => { alive = false; };
+  }, [classId, limit, refresh, onToast]);
+
+  if (!list) return null;
+  const shown = list.slice(0, limit);
+
+  return (
+    <div className="card stack10">
+      <div className="t16">지난 수업</div>
+      {shown.length === 0 && <div className="sub13">아직 기록한 수업이 없어요.</div>}
+      <div className="past-list">
+        {shown.map((s) => {
+          const hw = s.homework_items?.[0]?.count ?? 0;
+          const recs = s.student_records?.[0]?.count ?? 0;
+          const meta = [s.test_enabled && s.test_name, hw > 0 && `숙제 ${hw}개`, recs > 0 && `학생 기록 ${recs}명`].filter(Boolean).join(' · ');
+          return (
+            <button key={s.id} className={`past-row${s.date === date ? ' on' : ''}`} onClick={() => onPick(s.date)}>
+              <span className="past-date">{dayShort(s.date)}</span>
+              <span className="past-main">
+                <span className={s.progress ? 'past-prog' : 'past-prog none'}>{s.progress || '진도 기록 없음'}</span>
+                {meta && <span className="past-meta">{meta}</span>}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {list.length > limit && (
+        <button className="link-btn" onClick={() => setLimit((n) => n + PAST_PAGE)}>더 보기</button>
+      )}
     </div>
   );
 }

@@ -414,3 +414,16 @@ tr.away th, tr.away td { color: var(--sub); }
 .m-board-more { align-self: flex-start; background: none; border: 0; padding: 2px 0; font-size: 13px; font-weight: 700; color: var(--sub); cursor: pointer; }
 .btn.sm.primary { color: #fff; }
 .btn.sm.primary:disabled { color: var(--sub); }
+
+/* 반별 수업 기록: 지난 수업 */
+.past-list { display: flex; flex-direction: column; }
+.past-row { display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--line-soft); padding: 10px 6px; cursor: pointer; border-radius: 8px; color: var(--text); font: inherit; }
+.past-row:first-child { border-top: 0; }
+.past-row:hover { background: var(--bg); }
+.past-row.on { background: var(--blue-soft); }
+.past-date { flex: 0 0 64px; font-size: 13px; font-weight: 700; color: var(--sub); padding-top: 1px; }
+.past-row.on .past-date { color: var(--blue-hover); }
+.past-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.past-prog { font-size: 14px; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
+.past-prog.none { color: var(--muted); }
+.past-meta { font-size: 12px; color: var(--sub); }
