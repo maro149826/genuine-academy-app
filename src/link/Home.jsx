@@ -80,8 +80,8 @@ export default function Home({ view, h }) {
           </div>
         )}
 
-        {latest && (latest.homework.length > 0 || latest.vocab_homework) && (
-          <Homework latest={latest} />
+        {latest && (latest.homework.length > 0 || latest.vocab_homework || rec?.vocab_next) && (
+          <Homework latest={latest} vocabNext={rec?.vocab_next} />
         )}
 
         {rec && !away && <Results lesson={lesson} rec={rec} />}
@@ -99,8 +99,10 @@ export default function Home({ view, h }) {
 }
 
 // 숙제 체크는 이 휴대폰에만 저장된다(선생님 화면과는 상관없음)
-function Homework({ latest }) {
-  const items = [...latest.homework.map((t) => ({ text: t })), ...(latest.vocab_homework ? [{ text: '단어 외우기', note: '다음 시간 시험' }] : [])];
+function Homework({ latest, vocabNext }) {
+  const vocab = vocabNext ? [{ text: `단어 ${vocabNext} 외우기`, note: '다음 시간 시험' }]
+    : latest.vocab_homework ? [{ text: '단어 외우기', note: '다음 시간 시험' }] : [];
+  const items = [...latest.homework.map((t) => ({ text: t })), ...vocab];
   const key = `genuine-hw:${latest.session_id}`;
   const [done, setDone] = useState(() => {
     try { return JSON.parse(localStorage.getItem(key)) ?? []; } catch { return []; }
@@ -133,11 +135,12 @@ function Results({ lesson, rec }) {
   const rows = [];
   if (rec.homework_done != null) rows.push(['지난 숙제', <DoneChip key="h" done={rec.homework_done} />]);
   if (rec.review_done != null) rows.push(['오답 정리', <DoneChip key="r" done={rec.review_done} />]);
-  if (v) {
+  if (v || rec.vocab_range) {
     rows.push(['단어시험', (
       <span key="v" className="m-inline">
-        <span className={`m-t15 b${v.retested ? ' orange' : ''}`}>{v.score}</span>
-        {v.result && <span className={`m-chip ${v.passed ? 'blue' : 'orange-soft'}`}>{v.result}</span>}
+        {rec.vocab_range && <span className="m-chip gray">{rec.vocab_range}</span>}
+        {v && <span className={`m-t15 b${v.retested ? ' orange' : ''}`}>{v.score}</span>}
+        {v?.result && <span className={`m-chip ${v.passed ? 'blue' : 'orange-soft'}`}>{v.result}</span>}
       </span>
     )]);
   }

@@ -2,7 +2,7 @@
 // 시안에 더한 것: 날짜 고르기, 숙제 마감일 고르기, 결정된 단어 결과를 눌러 다시 고르기.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { dayShort, errorText, longDate, shortDate, toISODate } from '../lib/format';
+import { dayShort, errorText, fromISODate, longDate, shortDate, toISODate } from '../lib/format';
 import { useToast } from '../lib/useToast';
 
 const EMPTY_FORM = { progress: '', testEnabled: false, testName: '', testMax: '', homeworkDue: '', vocabHomework: true, homework: [] };
@@ -11,13 +11,15 @@ const intText = (v) => String(v).replace(/[^0-9]/g, '').slice(0, 4);
 const scoreText = (v) => String(v).replace(/[^0-9.]/g, '').slice(0, 6);
 
 function emptyRow() {
-  return { homework_done: null, review_done: null, vocab_total: '', vocab_wrong: '', vocab_retests: 0, vocab_passed: null, test_score: '', commentOn: false, comment: '' };
+  return { homework_done: null, review_done: null, vocab_range: '', vocab_total: '', vocab_wrong: '', vocab_retests: 0, vocab_passed: null, vocab_next: '', test_score: '', commentOn: false, comment: '' };
 }
 
 function rowFromRecord(r) {
   return {
     homework_done: r.homework_done,
     review_done: r.review_done ?? null,
+    vocab_range: r.vocab_range ?? '',
+    vocab_next: r.vocab_next ?? '',
     vocab_total: r.vocab_total ?? '',
     vocab_wrong: r.vocab_wrong ?? '',
     vocab_retests: r.vocab_retests ?? 0,
@@ -80,7 +82,20 @@ export default function RecordsPage() {
     } : EMPTY_FORM);
     const byStudent = Object.fromEntries(records.map((r) => [r.student_id, r]));
     setRows(Object.fromEntries(st.data.map((s) => [s.id, byStudent[s.id] ? rowFromRecord(byStudent[s.id]) : emptyRow()])));
-    setLoaded({ students: st.data, attendance, existing: new Set(records.map((r) => r.student_id)), sessionId: session?.id ?? null });
+    // 학생마다 지난번에 내준 단어 숙제(오늘 범위 칸을 누르면 채워 준다)
+    const ids = st.data.map((s) => s.id);
+    const since = new Date(fromISODate(date).getTime() - 180 * 86400000);
+    const pv = ids.length
+      ? await supabase.from('student_records').select('student_id, vocab_next, sessions!inner(date)')
+        .in('student_id', ids).not('vocab_next', 'is', null)
+        .lt('sessions.date', date).gte('sessions.date', toISODate(since))
+      : { data: [], error: null };
+    const prevNext = {};
+    for (const r of pv.data ?? []) {
+      const cur = prevNext[r.student_id];
+      if (!cur || cur.date < r.sessions.date) prevNext[r.student_id] = { date: r.sessions.date, text: r.vocab_next };
+    }
+    setLoaded({ students: st.data, attendance, existing: new Set(records.map((r) => r.student_id)), sessionId: session?.id ?? null, prevNext });
     setDirty(false);
     setPastTick((t) => t + 1);
   }, [classId, date, showToast]);
@@ -154,6 +169,8 @@ export default function RecordsPage() {
         const r = rows[s.id];
         const away = ['absent', 'canceled'].includes(loaded.attendance[s.id]);
         const total = away ? null : num(r.vocab_total);
+        const range = away ? null : r.vocab_range.trim() || null;
+        const next = r.vocab_next.trim() || null;
         const rec = {
           session_id: session.id,
           student_id: s.id,
@@ -163,10 +180,13 @@ export default function RecordsPage() {
           vocab_wrong: total == null ? null : num(r.vocab_wrong),
           vocab_retests: total == null ? 0 : r.vocab_retests,
           vocab_passed: total == null ? null : r.vocab_passed,
+          vocab_range: range,
+          vocab_next: next,
           test_score: away || !form.testEnabled ? null : num(r.test_score),
           comment: r.commentOn && r.comment.trim() ? r.comment.trim() : null,
         };
-        const hasData = rec.homework_done != null || rec.review_done != null || rec.vocab_total != null || rec.test_score != null || rec.comment != null;
+        const hasData = rec.homework_done != null || rec.review_done != null || rec.vocab_total != null || rec.test_score != null || rec.comment != null
+          || rec.vocab_range != null || rec.vocab_next != null;
         if (hasData) upserts.push(rec);
         else if (loaded.existing.has(s.id)) deletes.push(s.id);
       }
@@ -307,21 +327,22 @@ export default function RecordsPage() {
                 <table className="t">
                   <thead>
                     <tr>
-                      <th scope="col" style={{ width: '10%' }}>이름</th>
-                      <th scope="col" style={{ width: '18%' }}>지난 숙제</th>
-                      <th scope="col" style={{ width: '18%' }}>오답 정리</th>
-                      <th scope="col" style={{ width: '13%' }}>단어 틀림 / 문항</th>
-                      <th scope="col" style={{ width: '17%' }}>단어 결과</th>
-                      {form.testEnabled && <th scope="col" style={{ width: '12%' }}>{form.testName.trim() || '시험'}</th>}
-                      <th scope="col" style={{ width: '12%' }}>코멘트</th>
+                      <th scope="col" style={{ width: '9%' }}>이름</th>
+                      <th scope="col" style={{ width: '15%' }}>지난 숙제</th>
+                      <th scope="col" style={{ width: '15%' }}>오답 정리</th>
+                      <th scope="col" style={{ width: '15%' }}>오늘 단어 범위 · 틀림 / 문항</th>
+                      <th scope="col" style={{ width: '15%' }}>단어 결과</th>
+                      <th scope="col" style={{ width: '12%' }}>다음 단어 숙제</th>
+                      {form.testEnabled && <th scope="col" style={{ width: '10%' }}>{form.testName.trim() || '시험'}</th>}
+                      <th scope="col" style={{ width: '9%' }}>코멘트</th>
                     </tr>
                   </thead>
                   <tbody>
                     {loaded.students.length === 0 && (
-                      <tr><td colSpan={7} className="empty">이 반에 학생이 없어요.</td></tr>
+                      <tr><td colSpan={8} className="empty">이 반에 학생이 없어요.</td></tr>
                     )}
                     {loaded.students.map((s) => (
-                      <RecordRow key={s.id} student={s} row={rows[s.id]} away={loaded.attendance[s.id]}
+                      <RecordRow key={s.id} student={s} row={rows[s.id]} away={loaded.attendance[s.id]} prevNext={loaded.prevNext[s.id]?.text}
                         testEnabled={form.testEnabled} onChange={(patch) => editRow(s.id, patch)} />
                     ))}
                   </tbody>
@@ -378,7 +399,13 @@ function VocabResult({ row, onChange }) {
   );
 }
 
-function RecordRow({ student, row, away, testEnabled, onChange }) {
+function RecordRow({ student, row, away, prevNext, testEnabled, onChange }) {
+  const nextCell = (
+    <td>
+      <input className="range-in" aria-label={`${student.name} 다음 단어 숙제`} placeholder="예) Day 7-9"
+        value={row.vocab_next} onChange={(e) => onChange({ vocab_next: e.target.value.slice(0, 40) })} />
+    </td>
+  );
   const comment = (
     <td>
       <label className={`check${row.commentOn ? ' on' : ''}`}>
@@ -394,6 +421,7 @@ function RecordRow({ student, row, away, testEnabled, onChange }) {
         <td>—</td>
         <td>—</td>
         <td>—</td>
+        {nextCell}
         {testEnabled && <td>—</td>}
         {comment}
       </tr>
@@ -416,6 +444,11 @@ function RecordRow({ student, row, away, testEnabled, onChange }) {
         </div>
       </td>
       <td>
+        <input className="range-in" aria-label={`${student.name} 오늘 단어 범위`}
+          placeholder={prevNext || '예) Day 5-6'} title={prevNext ? `지난번 숙제: ${prevNext} (누르면 채워져요)` : undefined}
+          value={row.vocab_range}
+          onFocus={() => { if (!row.vocab_range && prevNext) onChange({ vocab_range: prevNext }); }}
+          onChange={(e) => onChange({ vocab_range: e.target.value.slice(0, 40) })} />
         <div className="vocab-inputs">
           <input className={`num-in${needsRetest ? ' warn' : ''}`} inputMode="numeric" aria-label={`${student.name} 틀린 개수`}
             value={row.vocab_wrong} onChange={(e) => onChange({ vocab_wrong: intText(e.target.value) })} />
@@ -428,6 +461,7 @@ function RecordRow({ student, row, away, testEnabled, onChange }) {
         </div>
       </td>
       <td><VocabResult row={row} onChange={onChange} /></td>
+      {nextCell}
       {testEnabled && (
         <td>
           <input className="score-in" inputMode="decimal" aria-label={`${student.name} 시험 점수`}

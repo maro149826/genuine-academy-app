@@ -103,10 +103,14 @@ function LessonRow({ l }) {
   if (r?.homework_done != null) chips.push([r.homework_done ? '숙제 해옴' : '숙제 안 해옴', r.homework_done ? 'blue' : 'orange']);
   if (r?.review_done != null) chips.push([r.review_done ? '오답 정리 해옴' : '오답 정리 안 해옴', r.review_done ? 'blue' : 'orange']);
   const v = vocabParts(r);
+  const word = r?.vocab_range ? `단어 ${r.vocab_range}` : '단어';
   if (v) {
-    const text = v.result ? (v.retested ? `단어 ${v.score} → ${v.result}` : `단어 ${v.score} · ${v.result}`) : `단어 ${v.score}`;
+    const text = v.result ? (v.retested ? `${word} ${v.score} → ${v.result}` : `${word} ${v.score} · ${v.result}`) : `${word} ${v.score}`;
     chips.push([text, v.retested ? 'orange-soft' : 'gray']);
+  } else if (r?.vocab_range) {
+    chips.push([word, 'gray']);
   }
+  if (r?.vocab_next) chips.push([`다음 단어 ${r.vocab_next}`, 'gray']);
   if (l.test_name && r?.test_score != null) chips.push([`${l.test_name} ${num(r.test_score)}`, 'gray']);
 
   return (
