@@ -266,7 +266,7 @@ export default function AttendancePage({ isTeacher }) {
           )}
 
           <div className="table-wrap">
-            <table className="t">
+            <table className="t att-t">
               <thead>
                 <tr>
                   <th scope="col" style={{ width: '13%' }}>이름</th>

@@ -437,3 +437,33 @@ tr.away th, tr.away td { color: var(--sub); }
   padding: 6px 8px; border-radius: 6px; pointer-events: none; z-index: 5;
 }
 
+
+/* 표가 좁아지면 글자가 세로로 깨지지 않게: 이름·버튼·체크는 한 줄로, 표는 촘촘하게(그래도 좁으면 가로 스크롤) */
+.btn, .check, .link-role, .seg2 button, .seg3 button { white-space: nowrap; }
+.t tbody th { white-space: nowrap; }
+.t thead th { word-break: keep-all; }
+.t th, .t td { padding: 12px 10px; }
+.t th:first-child, .t td:first-child { padding-left: 16px; }
+.link-role { flex-shrink: 0; width: 36px; }
+.link-rows .row-actions { flex-wrap: nowrap; }
+
+/* 반별 수업 기록: 왼쪽 칸을 조금 줄이고 표를 촘촘하게 */
+.records-left { flex: 1 1 280px; max-width: 320px; }
+@media (max-width: 900px) { .records-left { max-width: none; } }
+.records-t { min-width: 760px; }
+.records-t th[style], .roster-t th[style] { width: auto !important; }
+.records-t .seg2, .records-t .seg2.hw { grid-template-columns: repeat(2, 52px); }
+.records-t .num-in { width: 42px; }
+.records-t .range-in { width: 104px; min-width: 0; }
+.records-t .retest-label { white-space: nowrap; }
+
+/* 학생 · 반 관리: 반 목록을 조금 줄이고 표를 촘촘하게 */
+.class-list { flex: 1 1 220px; max-width: 260px; }
+@media (max-width: 900px) { .class-list { max-width: none; } }
+.roster-t { min-width: 740px; }
+.roster-t .input.sm { width: 124px; }
+
+.att-t { min-width: 760px; }
+
+/* 링크로 된 버튼(상담 등)도 버튼과 같은 높이·가운데 정렬 */
+a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }

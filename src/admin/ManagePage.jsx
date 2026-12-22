@@ -152,7 +152,7 @@ export default function ManagePage() {
               />
 
               <div className="table-wrap">
-                <table className="t">
+                <table className="t roster-t">
                   <thead>
                     <tr>
                       <th scope="col" style={{ width: '14%' }}>이름</th>

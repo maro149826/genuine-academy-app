@@ -308,7 +308,7 @@ export default function RecordsPage() {
             <section className="records-right">
               <div className="section-label">학생별 체크</div>
               <div className="table-wrap">
-                <table className="t">
+                <table className="t records-t">
                   <thead>
                     <tr>
                       <th scope="col" style={{ width: '9%' }}>이름</th>
