@@ -100,9 +100,10 @@ export default function Home({ view, h }) {
 
 // 숙제 체크는 이 휴대폰에만 저장된다(선생님 화면과는 상관없음)
 function Homework({ latest, vocabNext }) {
-  const vocab = vocabNext ? [{ text: `단어 ${vocabNext} 외우기`, note: '다음 시간 시험' }]
-    : latest.vocab_homework ? [{ text: '단어 외우기', note: '다음 시간 시험' }] : [];
-  const items = [...latest.homework.map((t) => ({ text: t })), ...vocab];
+  // 단어 범위를 적어 줬으면 맨 위에, 범위를 굵게
+  const items = vocabNext
+    ? [{ text: '단어 ', strong: vocabNext, tail: ' 외우기', note: '다음 시간 시험' }, ...latest.homework.map((t) => ({ text: t }))]
+    : [...latest.homework.map((t) => ({ text: t })), ...(latest.vocab_homework ? [{ text: '단어 외우기', note: '다음 시간 시험' }] : [])];
   const key = `genuine-hw:${latest.session_id}`;
   const [done, setDone] = useState(() => {
     try { return JSON.parse(localStorage.getItem(key)) ?? []; } catch { return []; }
@@ -123,7 +124,7 @@ function Homework({ latest, vocabNext }) {
           <span className="box">
             {done.includes(i) && <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5 9-10" /></svg>}
           </span>
-          <span className="m-t15">{it.text}{it.note && <span className="m-sub13"> · {it.note}</span>}</span>
+          <span className="m-t15">{it.text}{it.strong && <b className="m-hw-strong">{it.strong}</b>}{it.tail}{it.note && <span className="m-sub13"> · {it.note}</span>}</span>
         </button>
       ))}
     </div>
@@ -135,12 +136,11 @@ function Results({ lesson, rec }) {
   const rows = [];
   if (rec.homework_done != null) rows.push(['지난 숙제', <DoneChip key="h" done={rec.homework_done} />]);
   if (rec.review_done != null) rows.push(['오답 정리', <DoneChip key="r" done={rec.review_done} />]);
-  if (v || rec.vocab_range) {
+  if (v) {
     rows.push(['단어시험', (
       <span key="v" className="m-inline">
-        {rec.vocab_range && <span className="m-chip gray">{rec.vocab_range}</span>}
-        {v && <span className={`m-t15 b${v.retested ? ' orange' : ''}`}>{v.score}</span>}
-        {v?.result && <span className={`m-chip ${v.passed ? 'blue' : 'orange-soft'}`}>{v.result}</span>}
+        <span className={`m-t15 b${v.retested ? ' orange' : ''}`}>{v.score}</span>
+        {v.result && <span className={`m-chip ${v.passed ? 'blue' : 'orange-soft'}`}>{v.result}</span>}
       </span>
     )]);
   }

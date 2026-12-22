@@ -1,8 +1,7 @@
 -- 017_vocab_range.sql
--- 학생별 단어 범위를 직접 적는다(학생마다 단어장·Day가 다르고, 내주는 양도 날마다 다름).
---   vocab_range: 오늘 본 단어시험 범위 (예: Day 5-6)
---   vocab_next : 다음 시간까지 외울 단어 (예: Day 7-9)
--- 학생·학부모 화면의 오늘 결과·지난 기록·숙제에 보인다.
+-- 학생별 다음 단어 숙제를 직접 적는다(학생마다 단어장·Day가 다르고, 내주는 양도 날마다 다름).
+--   vocab_next: 다음 시간까지 외울 단어 (예: Day 7-9)
+-- 학생·학부모 홈 숙제와 지난 기록에 보인다.
 
 begin;
 
@@ -14,10 +13,9 @@ begin
   end if;
 end $$;
 
-alter table public.student_records add column if not exists vocab_range text;
 alter table public.student_records add column if not exists vocab_next text;
 
--- 학생·학부모 화면: 수업 기록에 단어 범위 추가 (나머지는 016과 같음)
+-- 학생·학부모 화면: 수업 기록에 다음 단어 숙제 추가 (나머지는 016과 같음)
 create or replace function public.link_view()
 returns jsonb language plpgsql stable security definer set search_path = public as $$
 declare
@@ -81,7 +79,6 @@ begin
         'vocab_wrong', r.vocab_wrong,
         'vocab_retests', r.vocab_retests,
         'vocab_passed', r.vocab_passed,
-        'vocab_range', r.vocab_range,
         'vocab_next', r.vocab_next,
         'test_score', case when s.test_enabled then r.test_score end,
         'comment', r.comment) end,

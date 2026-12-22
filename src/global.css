@@ -237,8 +237,7 @@ a:hover { color: var(--blue-hover); }
 .seg2 button.on.yes { background: var(--blue); }
 .seg2 button.on.no { background: var(--orange); }
 .vocab-inputs { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--sub); }
-.range-in { width: 100%; min-width: 88px; height: 34px; margin-bottom: 6px; border-radius: 8px; border: 1px solid var(--line); padding: 0 8px; font-size: 13px; color: var(--text); }
-td > .range-in:only-child { margin-bottom: 0; }
+.range-in { width: 100%; min-width: 88px; height: 34px; border-radius: 8px; border: 1px solid var(--line); padding: 0 8px; font-size: 13px; color: var(--text); }
 .num-in { width: 48px; height: 40px; border-radius: 10px; border: 1px solid var(--line); text-align: center; font-size: 15px; font-weight: 700; color: var(--text); }
 .num-in.plain { font-weight: 400; }
 .num-in.warn { border: 1.5px solid var(--orange-2); background: var(--orange-soft); color: var(--orange-btn); }
@@ -437,3 +436,5 @@ tr.away th, tr.away td { color: var(--sub); }
   white-space: nowrap; background: var(--text); color: #fff; font-size: 12px; font-weight: 500; line-height: 1;
   padding: 6px 8px; border-radius: 6px; pointer-events: none; z-index: 5;
 }
+
+.m-hw-strong { color: var(--blue-hover); font-weight: 700; }

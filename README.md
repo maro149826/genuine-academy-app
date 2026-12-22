@@ -24,7 +24,7 @@ SQL Editor에서 순서대로 실행한다.
 14. `supabase/014_class_notice.sql`: 반 공지(수업 기록에서 체크한 날만).
 15. `supabase/015_class_notice_keep.sql`: 반 공지를 반마다 하나로, 내릴 때까지 계속 보이게.
 16. `supabase/016_makeup_counts.sql`: 추가 보강에 [회차에 포함] 선택.
-17. `supabase/017_vocab_range.sql`: 학생별 단어 범위(오늘 시험 · 다음 숙제) 직접 적기.
+17. `supabase/017_vocab_range.sql`: 학생별 다음 단어 숙제(외울 범위) 직접 적기.
 
 체험 데이터: `supabase/demo/demo_seed.sql`(넣기), `supabase/demo/demo_cleanup.sql`(지우기).
 
