@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
-import { atTime, errorText, hhmm, longDate, monthDay, shortDate, toISODate } from '../lib/format';
+import { atTime, dayShort, errorText, hhmm, longDate, monthDay, shortDate, toISODate } from '../lib/format';
 import { useToast } from '../lib/useToast';
 
 const STATUS_LABEL = { present: '출석', absent: '결석', canceled: '휴강' };
@@ -32,7 +32,7 @@ export default function AttendancePage({ isTeacher }) {
   const load = useCallback(async () => {
     if (!classId) return;
     const [st, se] = await Promise.all([
-      supabase.from('students').select('id, name').eq('class_id', classId).eq('status', 'approved').order('name'),
+      supabase.from('students').select('id, name, carry_in').eq('class_id', classId).eq('status', 'approved').order('name'),
       supabase.from('sessions').select('id, date').eq('class_id', classId).eq('date', date).maybeSingle(),
     ]);
     if (st.error || se.error) { showToast('불러오지 못했어요. 새로고침해 주세요.'); return; }
@@ -42,7 +42,7 @@ export default function AttendancePage({ isTeacher }) {
     const none = { data: [], error: null };
     const [att, cy, mk] = await Promise.all([
       session ? supabase.from('attendance').select('student_id, status').eq('session_id', session.id) : none,
-      ids.length ? supabase.from('cycles').select('id, student_id, seq, start_no, length, counted, last_date').in('student_id', ids).order('seq') : none,
+      ids.length ? supabase.from('cycles').select('id, student_id, seq, start_no, length, counted, first_date, last_date').in('student_id', ids).order('seq') : none,
       ids.length
         ? supabase.from('makeups')
           .select('id, student_id, missed_session_id, date, time, counts, status, missed:sessions(date)')
@@ -60,9 +60,13 @@ export default function AttendancePage({ isTeacher }) {
       ? await supabase.from('attendance').select('session_id, student_id, status').in('session_id', missedIds).in('student_id', ids)
       : none;
 
+    const units = await loadUnits(students, cy.data);
+    if (!units) { showToast('불러오지 못했어요. 새로고침해 주세요.'); return; }
+
     setData({
       students,
       session,
+      units,
       attendance: Object.fromEntries(att.data.map((a) => [a.student_id, a.status])),
       cycles: cy.data,
       makeups: mk.data,
@@ -284,6 +288,7 @@ export default function AttendancePage({ isTeacher }) {
                     session={data.session}
                     status={data.attendance[s.id]}
                     cycle={view.lastCycle[s.id]}
+                    dotTips={dotTips(view.lastCycle[s.id], s.carry_in, data.units[s.id])}
                     reportSent={view.lastCycle[s.id] ? data.sentReports.has(view.lastCycle[s.id].id) : false}
                     makeups={data.makeups.filter((m) => m.student_id === s.id)}
                     missedStatus={data.missedStatus}
@@ -308,6 +313,54 @@ export default function AttendancePage({ isTeacher }) {
   );
 }
 
+// 회차 점에 마우스를 올렸을 때 보일 날짜: 지금 회차에 든 수업·보강을 회차 계산과 같은 순서로 모은다.
+// 지금 회차는 학생의 마지막 묶음이라, 그 묶음 시작일 이후 것 중 뒤에서 counted개가 곧 그 회차의 것이다.
+async function loadUnits(students, cycles) {
+  const last = {};
+  for (const c of cycles) last[c.student_id] = c;
+  const firsts = Object.values(last).map((c) => c.first_date).filter(Boolean).sort();
+  const out = Object.fromEntries(students.map((s) => [s.id, []]));
+  if (firsts.length === 0) return out;
+  const from = firsts[0];
+  const ids = students.map((s) => s.id);
+  const [at, mk] = await Promise.all([
+    supabase.from('attendance').select('student_id, session_id, status, sessions!inner(date)')
+      .in('student_id', ids).in('status', ['present', 'absent']).gte('sessions.date', from),
+    supabase.from('makeups').select('id, student_id, date, missed_session_id, counts')
+      .in('student_id', ids).eq('status', 'done').gte('date', from),
+  ]);
+  if (at.error || mk.error) return null;
+  const missedIds = [...new Set(mk.data.map((m) => m.missed_session_id).filter(Boolean))];
+  let canceled = new Set();
+  if (missedIds.length) {
+    const ma = await supabase.from('attendance').select('session_id, student_id')
+      .in('session_id', missedIds).in('student_id', ids).eq('status', 'canceled');
+    if (ma.error) return null;
+    canceled = new Set(ma.data.map((a) => `${a.session_id}:${a.student_id}`));
+  }
+  const all = [
+    ...at.data.map((a) => ({ sid: a.student_id, d: a.sessions.date, k: 0, ref: a.session_id, label: a.status === 'present' ? '출석' : '결석' })),
+    ...mk.data
+      .filter((m) => (m.missed_session_id ? canceled.has(`${m.missed_session_id}:${m.student_id}`) : m.counts))
+      .map((m) => ({ sid: m.student_id, d: m.date, k: 1, ref: m.id, label: m.missed_session_id ? '보강' : '추가 보강' })),
+  ].sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : a.k - b.k || (a.ref < b.ref ? -1 : a.ref > b.ref ? 1 : 0)));
+  for (const u of all) out[u.sid]?.push(u);
+  return out;
+}
+
+function dotTips(cycle, carryIn, units = []) {
+  if (!cycle) return [];
+  const carry = cycle.seq === 1 ? Math.min(carryIn ?? 0, cycle.counted) : 0;
+  const fromApp = Math.max(cycle.counted - carry, 0);
+  const mine = units.slice(Math.max(units.length - fromApp, 0));
+  return Array.from({ length: cycle.length }, (_, i) => {
+    if (i >= cycle.counted) return '아직 안 함';
+    if (i < carry) return '앱 쓰기 전 회차';
+    const u = mine[i - carry];
+    return u ? `${dayShort(u.d)} ${u.label}` : '날짜 기록 없음';
+  });
+}
+
 function Head({ date, setDate }) {
   return (
     <div className="page-head-row">
@@ -324,7 +377,7 @@ function Head({ date, setDate }) {
   );
 }
 
-function StudentRow({ student, date, session, status, cycle, reportSent, makeups, missedStatus, busy, onStatus, run }) {
+function StudentRow({ student, date, session, status, cycle, dotTips: tips, reportSent, makeups, missedStatus, busy, onStatus, run }) {
   const own = session ? makeups.find((m) => m.missed_session_id === session.id && m.status !== 'missed') : null;
   const [checking, setChecking] = useState(false);
   const [addingExtra, setAddingExtra] = useState(false);
@@ -479,14 +532,14 @@ function StudentRow({ student, date, session, status, cycle, reportSent, makeups
         {cycle ? (
           <div className="dots-wrap">
             {cycle.seq === 1 && !reportSent ? (
-              <div className="dots editable" title="점을 눌러 지금 몇 회차인지 맞춰요">
+              <div className="dots editable">
                 {Array.from({ length: cycle.length }, (_, i) => {
                   const filled = i < Math.min(cycle.counted, cycle.length);
                   // 마지막으로 채워진 점을 다시 누르면 하나 줄인다
                   const target = i + 1 === cycle.counted ? i : i + 1;
                   return (
-                    <button key={i} className={filled ? 'on' : ''} disabled={busy}
-                      aria-label={`${student.name} 지금 ${target}회차로 맞추기`}
+                    <button key={i} className={filled ? 'on' : ''} disabled={busy} data-tip={tips[i]}
+                      aria-label={`${student.name} ${i + 1}번째: ${tips[i]}. 눌러서 지금 ${target}회차로 맞추기`}
                       onClick={() => run(
                         supabase.rpc('set_carry_in', { p_student_id: student.id, p_position: target }),
                         `${student.name} 학생을 ${target}/${cycle.length}회로 맞췄어요.`,
@@ -497,7 +550,7 @@ function StudentRow({ student, date, session, status, cycle, reportSent, makeups
             ) : (
               <div className="dots">
                 {Array.from({ length: cycle.length }, (_, i) => (
-                  <span key={i} className={i < Math.min(cycle.counted, cycle.length) ? 'on' : ''} />
+                  <span key={i} className={i < Math.min(cycle.counted, cycle.length) ? 'on' : ''} data-tip={tips[i]} />
                 ))}
               </div>
             )}
