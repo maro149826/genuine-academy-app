@@ -107,7 +107,7 @@ function LessonRow({ l }) {
     const text = v.result ? (v.retested ? `단어 ${v.score} → ${v.result}` : `단어 ${v.score} · ${v.result}`) : `단어 ${v.score}`;
     chips.push([text, v.retested ? 'orange-soft' : 'gray']);
   }
-  if (r?.vocab_next) chips.push([`다음 단어 ${r.vocab_next}`, 'gray']);
+  if (r?.vocab_next) chips.push([`단어 외우기 ${r.vocab_next}`, 'gray']);
   if (l.test_name && r?.test_score != null) chips.push([`${l.test_name} ${num(r.test_score)}`, 'gray']);
 
   return (

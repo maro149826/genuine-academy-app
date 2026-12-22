@@ -100,10 +100,10 @@ export default function Home({ view, h }) {
 
 // 숙제 체크는 이 휴대폰에만 저장된다(선생님 화면과는 상관없음)
 function Homework({ latest, vocabNext }) {
-  // 단어 범위를 적어 줬으면 맨 위에, 범위를 굵게
-  const items = vocabNext
-    ? [{ text: '단어 ', strong: vocabNext, tail: ' 외우기', note: '다음 시간 시험' }, ...latest.homework.map((t) => ({ text: t }))]
-    : [...latest.homework.map((t) => ({ text: t })), ...(latest.vocab_homework ? [{ text: '단어 외우기', note: '다음 시간 시험' }] : [])];
+  // 단어 외우기 옆에 학생별 범위(Day·Unit)
+  const vocab = latest.vocab_homework || vocabNext
+    ? [{ text: vocabNext ? `단어 외우기 ${vocabNext}` : '단어 외우기', note: '다음 시간 시험' }] : [];
+  const items = [...latest.homework.map((t) => ({ text: t })), ...vocab];
   const key = `genuine-hw:${latest.session_id}`;
   const [done, setDone] = useState(() => {
     try { return JSON.parse(localStorage.getItem(key)) ?? []; } catch { return []; }
@@ -124,7 +124,7 @@ function Homework({ latest, vocabNext }) {
           <span className="box">
             {done.includes(i) && <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5 9-10" /></svg>}
           </span>
-          <span className="m-t15">{it.text}{it.strong && <b className="m-hw-strong">{it.strong}</b>}{it.tail}{it.note && <span className="m-sub13"> · {it.note}</span>}</span>
+          <span className="m-t15">{it.text}{it.note && <span className="m-sub13"> · {it.note}</span>}</span>
         </button>
       ))}
     </div>

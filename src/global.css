@@ -437,4 +437,3 @@ tr.away th, tr.away td { color: var(--sub); }
   padding: 6px 8px; border-radius: 6px; pointer-events: none; z-index: 5;
 }
 
-.m-hw-strong { color: var(--blue-hover); font-weight: 700; }

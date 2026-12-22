@@ -316,7 +316,7 @@ export default function RecordsPage() {
                       <th scope="col" style={{ width: '15%' }}>오답 정리</th>
                       <th scope="col" style={{ width: '15%' }}>단어 틀림 / 문항</th>
                       <th scope="col" style={{ width: '15%' }}>단어 결과</th>
-                      <th scope="col" style={{ width: '12%' }}>다음 단어 숙제</th>
+                      <th scope="col" style={{ width: '12%' }}>단어 외우기 (Day·Unit)</th>
                       {form.testEnabled && <th scope="col" style={{ width: '10%' }}>{form.testName.trim() || '시험'}</th>}
                       <th scope="col" style={{ width: '9%' }}>코멘트</th>
                     </tr>
@@ -386,7 +386,7 @@ function VocabResult({ row, onChange }) {
 function RecordRow({ student, row, away, testEnabled, onChange }) {
   const nextCell = (
     <td>
-      <input className="range-in" aria-label={`${student.name} 다음 단어 숙제`} placeholder="예) Day 7-9"
+      <input className="range-in" aria-label={`${student.name} 단어 외우기 범위`} placeholder="예) Day 7-9, Unit 3"
         value={row.vocab_next} onChange={(e) => onChange({ vocab_next: e.target.value.slice(0, 40) })} />
     </td>
   );
