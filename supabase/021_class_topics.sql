@@ -1,6 +1,6 @@
 -- 021_class_topics.sql
 -- 반별 진도 체크표.
---   항목 목록(topics): 문법 12개 + 수능 독해 유형 16개. 순서 없이 반마다 나간 것을 체크한다.
+--   항목 목록(topics): 문법 12개 + 수능 독해 유형 15개(문항 번호 표시). 순서 없이 반마다 나간 것을 체크한다.
 --   반마다 항목별로 두 단계: 배우는 중(learning) → 다 나감(done). 체크한 날짜가 남는다.
 --   나중에 시험 문항에 항목을 붙여 학생별 정답률을 쌓는 데 쓴다.
 --   선생님·조교 둘 다 체크할 수 있다. 반을 지우면 그 반 체크도 같이 지워진다.
@@ -13,6 +13,7 @@ create table if not exists public.topics (
   name text not null,
   sort smallint not null,
   active boolean not null default true,
+  note text,
   unique (area, name)
 );
 
@@ -25,6 +26,8 @@ create table if not exists public.class_topics (
   updated_at timestamptz not null default now(),
   primary key (class_id, topic_id)
 );
+
+alter table public.topics add column if not exists note text;  -- 먼저 돌린 경우 대비
 
 alter table public.topics enable row level security;
 alter table public.class_topics enable row level security;
@@ -39,36 +42,49 @@ create policy class_topics_staff_select on public.class_topics for select to aut
 grant select on public.topics to authenticated, anon;
 grant select on public.class_topics to authenticated;
 
-insert into public.topics (area, name, sort) values
-  ('grammar', '문장의 형식', 1),
-  ('grammar', '시제 (진행·완료)', 2),
-  ('grammar', '조동사', 3),
-  ('grammar', '수동태', 4),
-  ('grammar', 'to부정사', 5),
-  ('grammar', '동명사', 6),
-  ('grammar', '분사 (분사구문)', 7),
-  ('grammar', '비교', 8),
-  ('grammar', '관계사', 9),
-  ('grammar', '접속사 (간접의문문)', 10),
-  ('grammar', '가정법', 11),
-  ('grammar', '품사·특수구문', 12),
-  ('reading', '글의 목적', 1),
-  ('reading', '심경·분위기', 2),
-  ('reading', '필자의 주장', 3),
-  ('reading', '함축 의미', 4),
-  ('reading', '요지', 5),
-  ('reading', '주제', 6),
-  ('reading', '제목', 7),
-  ('reading', '도표', 8),
-  ('reading', '내용 일치', 9),
-  ('reading', '어법', 10),
-  ('reading', '어휘', 11),
-  ('reading', '빈칸 추론', 12),
-  ('reading', '무관한 문장', 13),
-  ('reading', '글의 순서', 14),
-  ('reading', '문장 삽입', 15),
-  ('reading', '요약문 완성', 16)
-on conflict (area, name) do nothing;
+insert into public.topics (area, name, sort, note) values
+  ('grammar', '문장의 형식', 1, null),
+  ('grammar', '시제 (진행·완료)', 2, null),
+  ('grammar', '조동사', 3, null),
+  ('grammar', '수동태', 4, null),
+  ('grammar', 'to부정사', 5, null),
+  ('grammar', '동명사', 6, null),
+  ('grammar', '분사 (분사구문)', 7, null),
+  ('grammar', '비교', 8, null),
+  ('grammar', '관계사', 9, null),
+  ('grammar', '접속사 (간접의문문)', 10, null),
+  ('grammar', '가정법', 11, null),
+  ('grammar', '품사·특수구문', 12, null),
+  ('reading', '글의 목적', 1, '18번'),
+  ('reading', '심경 변화', 2, '19번'),
+  ('reading', '필자의 주장', 3, '20번'),
+  ('reading', '함축적 의미 추론', 4, '21번'),
+  ('reading', '요지·주제·제목', 5, '22~24번'),
+  ('reading', '도표·내용 일치', 6, '25~28번'),
+  ('reading', '어법', 7, '29번'),
+  ('reading', '문맥상 어휘', 8, '30번'),
+  ('reading', '빈칸 추론', 9, '31~34번'),
+  ('reading', '무관한 문장', 10, '35번'),
+  ('reading', '순서 배열', 11, '36~37번'),
+  ('reading', '문장 삽입', 12, '38~39번'),
+  ('reading', '요약문 완성', 13, '40번'),
+  ('reading', '장문 (제목·어휘)', 14, '41~42번'),
+  ('reading', '장문 (순서·지칭·내용 일치)', 15, '43~45번')
+on conflict (area, name) do update set sort = excluded.sort, note = excluded.note, active = true;
+
+-- 목록에 없는 항목은 숨긴다(이미 체크한 기록은 남김)
+update public.topics set active = false
+where (area, name) not in (
+  select v.area, v.name from (values
+    ('grammar', '문장의 형식'), ('grammar', '시제 (진행·완료)'), ('grammar', '조동사'), ('grammar', '수동태'),
+    ('grammar', 'to부정사'), ('grammar', '동명사'), ('grammar', '분사 (분사구문)'), ('grammar', '비교'),
+    ('grammar', '관계사'), ('grammar', '접속사 (간접의문문)'), ('grammar', '가정법'), ('grammar', '품사·특수구문'),
+    ('reading', '글의 목적'), ('reading', '심경 변화'), ('reading', '필자의 주장'), ('reading', '함축적 의미 추론'),
+    ('reading', '요지·주제·제목'), ('reading', '도표·내용 일치'), ('reading', '어법'), ('reading', '문맥상 어휘'),
+    ('reading', '빈칸 추론'), ('reading', '무관한 문장'), ('reading', '순서 배열'), ('reading', '문장 삽입'),
+    ('reading', '요약문 완성'), ('reading', '장문 (제목·어휘)'), ('reading', '장문 (순서·지칭·내용 일치)')
+  ) v(area, name)
+);
 
 -- 체크 바꾸기: p_status = 'learning' | 'done' | null(안 나감으로 되돌림). p_date = 그 수업 날짜.
 create or replace function public.set_class_topic(p_class_id uuid, p_topic_id smallint, p_status text, p_date date)

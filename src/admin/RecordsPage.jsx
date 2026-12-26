@@ -468,7 +468,7 @@ function TopicsCard({ klass, date, onToast }) {
 
   useEffect(() => {
     Promise.all([
-      supabase.from('topics').select('id, area, name, sort').eq('active', true).order('sort'),
+      supabase.from('topics').select('id, area, name, sort, note').eq('active', true).order('sort'),
       supabase.from('class_topics').select('topic_id, status, started_on, done_on').eq('class_id', klass.id),
     ]).then(([t, m]) => {
       if (t.error || m.error) { onToast('진도 체크표를 불러오지 못했어요. 새로고침해 주세요.'); return; }
@@ -526,7 +526,7 @@ function TopicsCard({ klass, date, onToast }) {
                   return (
                     <button key={t.id} className={`topic-chip ${st}`} disabled={busy === t.id} title={tip}
                       aria-label={`${t.name}: ${TOPIC_LABEL[st]}. 누르면 ${topicNextLabel(st)}`} onClick={() => step(t)}>
-                      {st === 'done' && <span aria-hidden="true">✓ </span>}{t.name}
+                      {st === 'done' && <span aria-hidden="true">✓ </span>}{t.name}{t.note && <span className="topic-note"> {t.note}</span>}
                     </button>
                   );
                 })}
