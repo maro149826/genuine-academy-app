@@ -456,7 +456,7 @@ function RecordRow({ student, row, away, testEnabled, onChange }) {
 
 // 반별 진도 체크표: 항목을 누를 때마다 안 나감 → 배우는 중 → 다 나감 → 안 나감.
 // 누른 날짜는 지금 보고 있는 수업 날짜로 남는다. 수업 기록 저장과 따로 바로 저장된다.
-const TOPIC_AREAS = [['grammar', '문법'], ['reading', '독해 (수능 유형)']];
+const TOPIC_AREAS = [['grammar', '문법'], ['syntax', '구문독해 (천일문 기본)'], ['reading', '독해 (수능 유형)']];
 const TOPIC_NEXT = { none: 'learning', learning: 'done', done: null };
 const TOPIC_LABEL = { none: '안 나감', learning: '배우는 중', done: '다 나감' };
 

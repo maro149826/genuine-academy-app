@@ -74,7 +74,7 @@ on conflict (area, name) do update set sort = excluded.sort, note = excluded.not
 
 -- 목록에 없는 항목은 숨긴다(이미 체크한 기록은 남김)
 update public.topics set active = false
-where (area, name) not in (
+where area <> 'syntax' and (area, name) not in (
   select v.area, v.name from (values
     ('grammar', '문장의 형식'), ('grammar', '시제 (진행·완료)'), ('grammar', '조동사'), ('grammar', '수동태'),
     ('grammar', 'to부정사'), ('grammar', '동명사'), ('grammar', '분사 (분사구문)'), ('grammar', '비교'),
