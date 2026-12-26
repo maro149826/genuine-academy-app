@@ -30,6 +30,7 @@ SQL Editor에서 순서대로 실행한다.
 20. `supabase/020_next_cycle_on_full.sql`: 회차를 다 채우면 다음 회차를 바로 만들어 결제가 미결제로 바뀌게 한다. 018의 점 찍기 잠금 완화도 포함.
 21. `supabase/021_class_topics.sql`: 반별 진도 체크표(문법 12 + 수능 독해 유형 15, 두 단계 체크).
 22. `supabase/022_syntax_topics.sql`: 진도 체크표에 구문독해(천일문 기본 챕터 16개) 추가.
+23. `supabase/023_syntax_no_unit.sql`: 구문독해 칩의 Unit 범위 표시를 뺀다.
 
 체험 데이터: `supabase/demo/demo_seed.sql`(넣기), `supabase/demo/demo_cleanup.sql`(지우기).
 
