@@ -33,6 +33,8 @@ const MESSAGES = {
   not_approved: '승인된 학생이 아니에요.',
   already_registered: '이미 등록된 학생 번호예요.',
   invalid_input: '이름과 번호를 다시 확인해 주세요.',
+  class_not_empty: '재원생이 있는 반은 지울 수 없어요. 학생을 먼저 옮기거나 퇴원 처리해 주세요.',
+  class_has_moved_records: '다른 반으로 옮긴 학생의 수업 기록이 이 반에 남아 있어서 지울 수 없어요. 지우면 그 학생 회차가 바뀌어요.',
 };
 
 export function errorText(error) {

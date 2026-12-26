@@ -231,6 +231,10 @@ export default function ManagePage() {
               {withdrawn.length > 0 && (
                 <WithdrawnList students={withdrawn} run={run} />
               )}
+
+              <DeleteClass klass={current} enrolled={roster.length} withdrawn={withdrawn.length}
+                onDeleted={async (text) => { setSelected(null); showToast(text); await load(); }}
+                onError={(error) => showToast(errorText(error))} />
             </>
           ) : null}
         </section>
@@ -435,6 +439,41 @@ function WithdrawnList({ students, run }) {
           ))}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+// 반 삭제: 재원생이 없는 반만. 반 이름을 한 번 더 적어야 지워진다.
+function DeleteClass({ klass, enrolled, withdrawn, onDeleted, onError }) {
+  const [busy, setBusy] = useState(false);
+
+  async function remove() {
+    if (enrolled > 0) {
+      window.alert(`${klass.name}에 재원생이 ${enrolled}명 있어요. 다른 반으로 옮기거나 퇴원 처리한 뒤에 지울 수 있어요.`);
+      return;
+    }
+    const lines = [
+      `${klass.name} 반을 지울까요? 되돌릴 수 없어요.`,
+      '이 반의 수업 기록(진도·숙제·출결)이 모두 지워져요.',
+      withdrawn > 0 ? `퇴원생 ${withdrawn}명과 그 학생들의 기록·총평·결제 표시도 같이 지워져요.` : null,
+      '상담 일지는 지우지 않아요.',
+      '',
+      '지우려면 반 이름을 똑같이 적어 주세요.',
+    ].filter((l) => l !== null);
+    const typed = window.prompt(lines.join('\n'));
+    if (typed === null) return;
+    if (typed.trim() !== klass.name) { window.alert('반 이름이 달라서 지우지 않았어요.'); return; }
+    setBusy(true);
+    const { data, error } = await supabase.rpc('delete_class', { p_class_id: klass.id });
+    setBusy(false);
+    if (error) { onError(error); return; }
+    onDeleted(`${klass.name} 반을 지웠어요.${data?.students ? ` (퇴원생 ${data.students}명 포함)` : ''}`);
+  }
+
+  return (
+    <div className="delete-class">
+      <button className="btn sm warn" disabled={busy} onClick={remove}>반 삭제</button>
+      <span className="sub12">재원생이 없는 반만 지울 수 있어요. 학생을 먼저 옮기거나 퇴원 처리해 주세요.</span>
     </div>
   );
 }

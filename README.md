@@ -26,6 +26,7 @@ SQL Editor에서 순서대로 실행한다.
 16. `supabase/016_makeup_counts.sql`: 추가 보강에 [회차에 포함] 선택.
 17. `supabase/017_vocab_range.sql`: 학생별 다음 단어 숙제(외울 범위) 직접 적기.
 18. `supabase/018_carry_in_unlock.sql`: 총평 보내기 전까지 회차 점으로 회차 맞추기 허용.
+19. `supabase/019_delete_class.sql`: 반 삭제(재원생 없는 반만). 018을 건너뛰어도 실행할 수 있다.
 
 체험 데이터: `supabase/demo/demo_seed.sql`(넣기), `supabase/demo/demo_cleanup.sql`(지우기).
 
