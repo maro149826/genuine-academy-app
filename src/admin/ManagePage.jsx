@@ -21,6 +21,10 @@ async function copyText(text) {
   }
 }
 
+// 한 회차(초등 10회 · 중고등 8회) 수강료. 한 회차를 한 달로 보고 예상 월 매출을 낸다.
+const FEE = { 초: 240000, 중: 300000, 고: 350000 };
+const manwon = (won) => `${(won / 10000).toLocaleString('ko-KR')}만원`;
+
 export default function ManagePage() {
   const [classes, setClasses] = useState([]);
   const [students, setStudents] = useState([]);
@@ -101,9 +105,18 @@ export default function ManagePage() {
         </div>
         {[['초', '초등'], ['중', '중등'], ['고', '고등'], ['기타', '기타']].map(([k, label]) => (
           (k !== '기타' || byLevel[k] > 0) && (
-            <div key={k} className="headcount-item"><span>{label}</span><b>{byLevel[k]}명</b></div>
+            <div key={k} className="headcount-item">
+              <span>{label}</span>
+              <b>{byLevel[k]}명</b>
+              {FEE[k] && <small>{manwon(byLevel[k] * FEE[k])}</small>}
+            </div>
           )
         ))}
+        <div className="headcount-revenue">
+          <span>예상 월 매출</span>
+          <b>{manwon(['초', '중', '고'].reduce((sum, k) => sum + byLevel[k] * FEE[k], 0))}</b>
+          <small>초등 24만 · 중등 30만 · 고등 35만 원 기준{byLevel['기타'] > 0 ? ' (기타 반 제외)' : ''}</small>
+        </div>
       </div>
 
       <div className="manage-cols">
