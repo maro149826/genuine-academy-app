@@ -448,14 +448,12 @@ function DeleteClass({ klass, enrolled, withdrawn, onDeleted, onError }) {
   const [busy, setBusy] = useState(false);
 
   async function remove() {
-    if (enrolled > 0) {
-      window.alert(`${klass.name}에 재원생이 ${enrolled}명 있어요. 다른 반으로 옮기거나 퇴원 처리한 뒤에 지울 수 있어요.`);
-      return;
-    }
     const lines = [
       `${klass.name} 반을 지울까요? 되돌릴 수 없어요.`,
       '이 반의 수업 기록(진도·숙제·출결)이 모두 지워져요.',
-      withdrawn > 0 ? `퇴원생 ${withdrawn}명과 그 학생들의 기록·총평·결제 표시도 같이 지워져요.` : null,
+      enrolled > 0 ? `재원생 ${enrolled}명도 같이 지워지고, 학생·학부모 링크도 더 이상 열리지 않아요.` : null,
+      withdrawn > 0 ? `퇴원생 ${withdrawn}명도 같이 지워져요.` : null,
+      enrolled + withdrawn > 0 ? '지워지는 학생들의 회차·총평·결제 표시도 모두 사라져요.' : null,
       '상담 일지는 지우지 않아요.',
       '',
       '지우려면 반 이름을 똑같이 적어 주세요.',
@@ -467,13 +465,13 @@ function DeleteClass({ klass, enrolled, withdrawn, onDeleted, onError }) {
     const { data, error } = await supabase.rpc('delete_class', { p_class_id: klass.id });
     setBusy(false);
     if (error) { onError(error); return; }
-    onDeleted(`${klass.name} 반을 지웠어요.${data?.students ? ` (퇴원생 ${data.students}명 포함)` : ''}`);
+    onDeleted(`${klass.name} 반을 지웠어요.${data?.students ? ` (학생 ${data.students}명 포함)` : ''}`);
   }
 
   return (
     <div className="delete-class">
       <button className="btn sm warn" disabled={busy} onClick={remove}>반 삭제</button>
-      <span className="sub12">재원생이 없는 반만 지울 수 있어요. 학생을 먼저 옮기거나 퇴원 처리해 주세요.</span>
+      <span className="sub12">반과 그 반 학생·기록이 모두 지워져요. 남길 학생은 먼저 다른 반으로 옮겨 주세요.</span>
     </div>
   );
 }

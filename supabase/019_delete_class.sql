@@ -1,8 +1,8 @@
 -- 019_delete_class.sql
 -- 반 삭제 (선생님만).
---   재원생(승인된 학생)이 있으면 못 지운다 → 먼저 다른 반으로 옮기거나 퇴원 처리.
+--   그 반의 학생 전원(재원생·퇴원생·가입 대기)과 그 기록(출결·진도·회차·총평·결제),
+--   그 반 수업 기록(진도·숙제·출결)이 같이 지워진다.
 --   다른 반으로 옮긴 학생의 기록이 이 반 수업에 남아 있으면 못 지운다(그 학생 회차가 바뀌므로).
---   그 반의 퇴원생·가입 대기 학생과 그 기록, 그 반 수업 기록(진도·숙제·출결)은 같이 지워진다.
 --   상담 일지는 지우지 않고 학생 연결만 끊어 남긴다(이름으로 계속 보임).
 
 begin;
@@ -23,10 +23,6 @@ declare
 begin
   if not public.is_teacher() then raise exception 'teacher_required'; end if;
   if not exists (select 1 from public.classes where id = p_class_id) then raise exception 'invalid_input'; end if;
-
-  if exists (select 1 from public.students where class_id = p_class_id and status = 'approved') then
-    raise exception 'class_not_empty';
-  end if;
 
   -- 다른 반 학생의 기록이 이 반 수업에 남아 있는지
   if exists (
