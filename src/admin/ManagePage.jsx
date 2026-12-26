@@ -25,21 +25,36 @@ async function copyText(text) {
 const FEE = { 초: 240000, 중: 300000, 고: 350000 };
 const manwon = (won) => `${(won / 10000).toLocaleString('ko-KR')}만원`;
 
+// 1000줄이 넘어도 다 받아 오기(Supabase는 한 번에 1000줄까지 준다)
+async function fetchAll(make) {
+  const size = 1000;
+  const rows = [];
+  for (let from = 0; ; from += size) {
+    const { data, error } = await make().range(from, from + size - 1);
+    if (error) return { data: null, error };
+    rows.push(...data);
+    if (data.length < size) return { data: rows, error: null };
+  }
+}
+
 export default function ManagePage() {
   const [classes, setClasses] = useState([]);
   const [students, setStudents] = useState([]);
   const [cycles, setCycles] = useState({}); // student_id → 진행 중(마지막) 회차
   const [payments, setPayments] = useState({}); // cycle_id → paid
+  const [paidThisMonth, setPaidThisMonth] = useState([]); // 이번 달에 결제 완료로 바꾼 것들의 student_id
   const [selected, setSelected] = useState(null); // class id | 'new'
   const [loaded, setLoaded] = useState(false);
   const [toast, showToast] = useToast();
 
   const load = useCallback(async () => {
+    const now = new Date();
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
     const [c, s, cy, p] = await Promise.all([
       supabase.from('classes').select('id, name, schedule, cycle_length').order('name'),
       supabase.from('students').select('id, name, phone, parent_phone, class_id, status, created_at, withdrawn_at').order('name'),
-      supabase.from('cycles').select('id, student_id, seq, start_no, length, counted').order('seq'),
-      supabase.from('cycle_payments').select('cycle_id, paid'),
+      fetchAll(() => supabase.from('cycles').select('id, student_id, seq, start_no, length, counted').order('seq').order('id')),
+      fetchAll(() => supabase.from('cycle_payments').select('cycle_id, paid, updated_at').order('cycle_id')),
     ]);
     const err = c.error || s.error || cy.error || p.error;
     if (err) {
@@ -52,6 +67,8 @@ export default function ManagePage() {
     for (const row of cy.data) last[row.student_id] = row; // seq 오름차순 → 마지막이 남음
     setCycles(last);
     setPayments(Object.fromEntries(p.data.map((r) => [r.cycle_id, r.paid])));
+    const owner = Object.fromEntries(cy.data.map((row) => [row.id, row.student_id]));
+    setPaidThisMonth(p.data.filter((r) => r.paid && r.updated_at >= monthStart).map((r) => owner[r.cycle_id]).filter(Boolean));
     setSelected((cur) => cur ?? c.data[0]?.id ?? 'new');
     setLoaded(true);
   }, [showToast]);
@@ -74,6 +91,15 @@ export default function ManagePage() {
     }
     return m;
   }, [approved, classes]);
+  // 이번 달 실제 매출: 이번 달에 [결제 완료]로 바꾼 회차마다 그 학생 반의 수강료
+  const actual = useMemo(() => {
+    const levelOf = Object.fromEntries(classes.map((c) => [c.id, (c.name ?? '')[0]]));
+    const byId = Object.fromEntries(students.map((s) => [s.id, s]));
+    let won = 0;
+    for (const sid of paidThisMonth) won += FEE[levelOf[byId[sid]?.class_id]] ?? 0;
+    return { won, count: paidThisMonth.length };
+  }, [classes, students, paidThisMonth]);
+
   const current = classes.find((c) => c.id === selected);
   const roster = approved.filter((s) => s.class_id === selected);
   const withdrawn = students.filter((s) => s.status === 'withdrawn' && s.class_id === selected);
@@ -116,6 +142,11 @@ export default function ManagePage() {
           <span>예상 월 매출</span>
           <b>{manwon(['초', '중', '고'].reduce((sum, k) => sum + byLevel[k] * FEE[k], 0))}</b>
           <small>초등 24만 · 중등 30만 · 고등 35만 원 기준{byLevel['기타'] > 0 ? ' (기타 반 제외)' : ''}</small>
+        </div>
+        <div className="headcount-actual">
+          <span>{new Date().getMonth() + 1}월 실제 매출</span>
+          <b>{manwon(actual.won)}</b>
+          <small>이번 달 결제 완료 {actual.count}건 · 매달 1일에 0부터</small>
         </div>
       </div>
 

@@ -448,6 +448,8 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 .headcount small { font-size: 12px; color: var(--sub); }
 .headcount .headcount-revenue { margin-left: auto; background: var(--card); border-color: var(--line); }
 .headcount .headcount-revenue b { font-size: 22px; }
+.headcount .headcount-actual { background: #EAF7EF; border-color: transparent; }
+.headcount .headcount-actual b { font-size: 22px; color: #157A3E; }
 @media (max-width: 900px) { .headcount .headcount-revenue { margin-left: 0; } }
 
 /* 반 공지 */
