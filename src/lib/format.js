@@ -24,7 +24,7 @@ export const cycleRange = (c) => `${c.start_no}–${c.start_no + c.length - 1}�
 const MESSAGES = {
   teacher_required: '선생님 계정만 할 수 있어요.',
   staff_required: '선생님·조교 계정만 할 수 있어요.',
-  cycle_locked: '이미 다음 회차로 넘어갔거나 총평을 만든 학생이라 회차를 맞출 수 없어요.',
+  cycle_locked: '이미 다음 회차로 넘어갔거나 총평을 보낸 학생이라 점으로 회차를 맞출 수 없어요. 출결로 고쳐 주세요.',
   below_recorded: '앱에 기록된 출결보다 적게 맞출 수 없어요. 출결을 먼저 지워 주세요.',
   no_records: '이 회차에는 앱에 기록된 수업이 없어서 총평을 만들 수 없어요.',
   cycle_not_finished: '아직 회차를 다 채우지 않았어요.',
