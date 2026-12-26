@@ -253,6 +253,7 @@ export default function RecordsPage() {
               </div>
 
               {current && <NoticeCard key={current.id} klass={current} onToast={showToast} />}
+              {current && <TopicsCard key={`t-${current.id}`} klass={current} date={date} onToast={showToast} />}
 
               <div className="card stack12">
                 <label className="check-title">
@@ -452,6 +453,97 @@ function RecordRow({ student, row, away, testEnabled, onChange }) {
   );
 }
 
+
+// 반별 진도 체크표: 항목을 누를 때마다 안 나감 → 배우는 중 → 다 나감 → 안 나감.
+// 누른 날짜는 지금 보고 있는 수업 날짜로 남는다. 수업 기록 저장과 따로 바로 저장된다.
+const TOPIC_AREAS = [['grammar', '문법'], ['reading', '독해 (수능 유형)']];
+const TOPIC_NEXT = { none: 'learning', learning: 'done', done: null };
+const TOPIC_LABEL = { none: '안 나감', learning: '배우는 중', done: '다 나감' };
+
+function TopicsCard({ klass, date, onToast }) {
+  const [topics, setTopics] = useState(null);
+  const [marks, setMarks] = useState({}); // topic_id → { status, started_on, done_on }
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(null);
+
+  useEffect(() => {
+    Promise.all([
+      supabase.from('topics').select('id, area, name, sort').eq('active', true).order('sort'),
+      supabase.from('class_topics').select('topic_id, status, started_on, done_on').eq('class_id', klass.id),
+    ]).then(([t, m]) => {
+      if (t.error || m.error) { onToast('진도 체크표를 불러오지 못했어요. 새로고침해 주세요.'); return; }
+      setTopics(t.data);
+      setMarks(Object.fromEntries(m.data.map((r) => [r.topic_id, r])));
+    });
+  }, [klass.id, onToast]);
+
+  async function step(topic) {
+    const cur = marks[topic.id]?.status ?? 'none';
+    const next = TOPIC_NEXT[cur];
+    if (next === null && !window.confirm(`'${topic.name}'을(를) 안 나감으로 되돌릴까요? 체크한 날짜도 지워져요.`)) return;
+    setBusy(topic.id);
+    const { error } = await supabase.rpc('set_class_topic', { p_class_id: klass.id, p_topic_id: topic.id, p_status: next, p_date: date });
+    setBusy(null);
+    if (error) { onToast(errorText(error)); return; }
+    setMarks((m) => {
+      const copy = { ...m };
+      if (next === null) delete copy[topic.id];
+      else copy[topic.id] = {
+        status: next,
+        started_on: m[topic.id]?.started_on && m[topic.id].started_on < date ? m[topic.id].started_on : date,
+        done_on: next === 'done' ? date : null,
+      };
+      return copy;
+    });
+  }
+
+  if (!topics) return null;
+  const count = (area, st) => topics.filter((t) => t.area === area && marks[t.id]?.status === st).length;
+
+  return (
+    <div className="card stack12">
+      <div className="row-between">
+        <div className="t16">진도 체크표</div>
+        <button className="link-btn" onClick={() => setOpen((v) => !v)}>{open ? '접기' : '열기'}</button>
+      </div>
+      <div className="sub12">
+        {TOPIC_AREAS.map(([area, label]) => (
+          <div key={area}>
+            {label.split(' ')[0]} · 다 나감 {count(area, 'done')}/{topics.filter((t) => t.area === area).length} · 배우는 중 {count(area, 'learning')}
+          </div>
+        ))}
+      </div>
+      {open && (
+        <>
+          {TOPIC_AREAS.map(([area, label]) => (
+            <div key={area} className="topic-group">
+              <div className="topic-area">{label}</div>
+              <div className="topic-grid">
+                {topics.filter((t) => t.area === area).map((t) => {
+                  const mk = marks[t.id];
+                  const st = mk?.status ?? 'none';
+                  const tip = mk ? [mk.started_on && `${shortDate(mk.started_on)} 시작`, mk.done_on && `${shortDate(mk.done_on)} 다 나감`].filter(Boolean).join(' · ') : '안 나감';
+                  return (
+                    <button key={t.id} className={`topic-chip ${st}`} disabled={busy === t.id} title={tip}
+                      aria-label={`${t.name}: ${TOPIC_LABEL[st]}. 누르면 ${topicNextLabel(st)}`} onClick={() => step(t)}>
+                      {st === 'done' && <span aria-hidden="true">✓ </span>}{t.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+          <div className="topic-legend sub12">
+            <span className="topic-chip none">안 나감</span>→<span className="topic-chip learning">배우는 중</span>→<span className="topic-chip done">✓ 다 나감</span>
+          </div>
+          <div className="sub12">누를 때마다 단계가 바뀌고, 지금 보고 있는 수업 날짜({shortDate(date)})로 기록돼요. 배우는 중인 항목은 시험 분석에서 약점으로 잡지 않을 거예요.</div>
+        </>
+      )}
+    </div>
+  );
+}
+
+const topicNextLabel = (st) => TOPIC_LABEL[TOPIC_NEXT[st] ?? 'none'];
 
 // 반 공지: 반마다 하나. 내릴 때까지 학생·학부모 홈에 계속 보인다.
 // 수업 기록 저장과 따로 바로 저장된다. 체크를 끄면 바로 내려간다.

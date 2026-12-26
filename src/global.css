@@ -520,3 +520,14 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 
 /* 학생 · 반 관리: 반 삭제 */
 .delete-class { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--line); }
+
+/* 반별 진도 체크표 */
+.topic-group { display: flex; flex-direction: column; gap: 8px; }
+.topic-area { font-size: 14px; font-weight: 700; }
+.topic-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.topic-chip { padding: 5px 9px; border-radius: 6px; font-size: 13px; font-weight: 700; white-space: nowrap; border: 1px solid var(--line); background: var(--card); color: var(--muted); cursor: pointer; }
+.topic-chip.learning { background: var(--orange-soft); border-color: var(--orange-border); color: var(--orange-btn); }
+.topic-chip.done { background: var(--blue-soft); border-color: var(--blue-soft); color: var(--blue-hover); }
+.topic-chip:disabled { opacity: .6; cursor: default; }
+.topic-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.topic-legend .topic-chip { cursor: default; padding: 2px 7px; font-size: 12px; }

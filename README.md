@@ -28,6 +28,7 @@ SQL Editor에서 순서대로 실행한다.
 18. `supabase/018_carry_in_unlock.sql`: 총평 보내기 전까지 회차 점으로 회차 맞추기 허용.
 19. `supabase/019_delete_class.sql`: 반 삭제(그 반 학생과 기록까지 같이 지움). 018을 건너뛰어도 실행할 수 있다.
 20. `supabase/020_next_cycle_on_full.sql`: 회차를 다 채우면 다음 회차를 바로 만들어 결제가 미결제로 바뀌게 한다. 018의 점 찍기 잠금 완화도 포함.
+21. `supabase/021_class_topics.sql`: 반별 진도 체크표(문법 12 + 수능 독해 유형 16, 두 단계 체크).
 
 체험 데이터: `supabase/demo/demo_seed.sql`(넣기), `supabase/demo/demo_cleanup.sql`(지우기).
 
