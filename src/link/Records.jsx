@@ -9,7 +9,10 @@ const CHIP_COUNT = 3; // 진행 중 + 최근 2개
 export default function Records({ view, h }) {
   const [params] = useSearchParams();
   const byCycle = lessonsByCycle(view);
-  const newestFirst = [...view.cycles].reverse();
+  // 다 채우면 미리 생기는 빈 다음 회차는 수업이 생길 때까지 숨긴다
+  const all = [...view.cycles].reverse();
+  const shown = all.filter((c) => c.counted > 0 || byCycle.get(c.id).length > 0);
+  const newestFirst = shown.length ? shown : all.slice(0, 1);
   const withLessons = newestFirst.filter((c) => byCycle.get(c.id).length > 0);
   const selected = newestFirst.find((c) => c.id === params.get('cycle')) ?? withLessons[0] ?? newestFirst[0];
 

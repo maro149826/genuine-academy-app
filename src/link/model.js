@@ -51,5 +51,7 @@ export const num = (v) => {
   return Number.isInteger(n) ? String(n) : String(Math.round(n * 10) / 10);
 };
 
-export const currentCycle = (view) => view.cycles[view.cycles.length - 1] ?? null;
+// 다 채우면 다음 회차가 비어 있는 채로 미리 생긴다. 다음 수업 전까지는 다 채운 회차를 보여준다.
+export const currentCycle = (view) =>
+  [...view.cycles].reverse().find((c) => c.counted > 0) ?? view.cycles[view.cycles.length - 1] ?? null;
 export const findReport = (view, cycleId) => view.reports.find((r) => r.cycle_id === cycleId) ?? null;

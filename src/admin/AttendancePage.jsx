@@ -83,7 +83,8 @@ export default function AttendancePage({ isTeacher }) {
   const view = useMemo(() => {
     if (!data) return null;
     const lastCycle = {};
-    for (const c of data.cycles) lastCycle[c.student_id] = c;
+    // 다 채우면 다음 회차가 비어 있는 채로 미리 생긴다(결제용). 다음 수업 전까지는 다 채운 회차를 보여준다.
+    for (const c of data.cycles) if (c.counted > 0 || !lastCycle[c.student_id]) lastCycle[c.student_id] = c;
     const unsent = data.cycles.filter((c) => c.counted >= c.length && !data.sentReports.has(c.id));
     const names = (list) => [...new Set(list.map((c) => data.students.find((s) => s.id === c.student_id)?.name).filter(Boolean))];
     // 빠진 수업 없이 더 하는 추가 보강(아직 안 한 것)을 날짜별로
@@ -314,10 +315,10 @@ export default function AttendancePage({ isTeacher }) {
 }
 
 // 회차 점에 마우스를 올렸을 때 보일 날짜: 지금 회차에 든 수업·보강을 회차 계산과 같은 순서로 모은다.
-// 지금 회차는 학생의 마지막 묶음이라, 그 묶음 시작일 이후 것 중 뒤에서 counted개가 곧 그 회차의 것이다.
+// 지금 회차는 학생의 마지막 묶음(비어 있는 다음 회차는 빼고)이라, 그 묶음 시작일 이후 것 중 뒤에서 counted개가 곧 그 회차의 것이다.
 async function loadUnits(students, cycles) {
   const last = {};
-  for (const c of cycles) last[c.student_id] = c;
+  for (const c of cycles) if (c.counted > 0 || !last[c.student_id]) last[c.student_id] = c;
   const firsts = Object.values(last).map((c) => c.first_date).filter(Boolean).sort();
   const out = Object.fromEntries(students.map((s) => [s.id, []]));
   if (firsts.length === 0) return out;
