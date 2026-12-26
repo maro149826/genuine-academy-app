@@ -18,7 +18,7 @@ function compare(mine, avg, unit) {
   return `반 평균(${r0(avg)}${unit})과 같아요`;
 }
 
-export function writeReport(m, avg) {
+function writeReportV1(m, avg) {
   const out = [];
   const a = m.attendance;
   const h = m.homework;
@@ -56,7 +56,7 @@ export function writeReport(m, avg) {
 }
 
 // 오른쪽 숫자 목록
-export function metricLines(m, avg) {
+function metricLinesV1(m, avg) {
   const lines = [];
   const a = m.attendance;
   lines.push(['출석', a.counted > 0 ? `${a.attended} / ${a.counted}회` : '기록 없음']);
@@ -77,5 +77,79 @@ export function metricLines(m, avg) {
   for (const t of items) {
     lines.push([t.name, `${num(t.score)}점`, t.class_avg == null ? null : `(반 평균 ${num(t.class_avg)})`]);
   }
+  return lines;
+}
+
+// ── 새 총평(024~): 출석 · 숙제 · 어휘(단어시험) · 어법 · 독해 + 시험 종합 점수 ──
+const isNew = (m) => Boolean(m && 'grammar' in m);
+
+function attendanceSentence(m) {
+  const a = m.attendance;
+  const h = m.homework;
+  const attText = a.counted > 0
+    ? (a.attended === a.counted ? `${a.counted}회 모두 빠지지 않고 출석` : `${a.counted}회 중 ${a.attended}회 출석`)
+    : null;
+  if (attText && h.checked > 0) return `${attText}했고, 숙제는 ${h.checked}번 중 ${h.done}번 해 왔어요.`;
+  if (attText) return `${attText}했어요.`;
+  if (h.checked > 0) return `숙제는 ${h.checked}번 중 ${h.done}번 해 왔어요.`;
+  return null;
+}
+
+export function writeReport(m, avg) {
+  if (!isNew(m)) return writeReportV1(m, avg);
+  const out = [];
+  const first = attendanceSentence(m);
+  if (first) out.push(first);
+
+  const v = m.vocab;
+  const rt = retests(m);
+  if (v.tests > 0) {
+    const cmp = compare(v.pct, avg?.vocab, '%');
+    out.push(`어휘는 단어시험 ${v.tests}번 평균 정답률 ${r0(v.pct)}%${cmp ? `로 ${cmp}` : '예요'}.`);
+    if (rt.retested > 0) {
+      out.push(rt.passed === rt.retested
+        ? `재시험을 본 ${rt.retested}번은 모두 통과했어요.`
+        : `재시험을 본 ${rt.retested}번 중 ${rt.passed}번 통과했어요.`);
+    }
+  }
+  for (const [key, label] of [['grammar', '어법'], ['reading', '독해']]) {
+    const g = m[key];
+    if (g?.total > 0) {
+      const cmp = compare(g.pct, avg?.[key], '%');
+      out.push(`${label}은 시험 ${g.total}문항 중 ${g.correct}문항을 맞혀 정답률 ${r0(g.pct)}%${cmp ? `로 ${cmp}` : '예요'}.`);
+    }
+  }
+  const t = m.test;
+  if (t.count > 0 && t.pct != null) {
+    const cmp = compare(t.pct, avg?.test, '점');
+    out.push(`시험은 ${t.count}번 봤고 종합 점수는 100점 기준 평균 ${r0(t.pct)}점${cmp ? `으로 ${cmp}` : '이에요'}.`);
+  }
+  return out.join(' ');
+}
+
+const pctLine = (g, avgV) => (g?.total > 0
+  ? [`${r0(g.pct)}% · ${g.correct}/${g.total}문항`, avgV == null ? null : `(반 평균 ${r0(avgV)}%)`]
+  : ['기록 없음', null]);
+
+export function metricLines(m, avg) {
+  if (!isNew(m)) return metricLinesV1(m, avg);
+  const lines = [];
+  const a = m.attendance;
+  lines.push(['출석', a.counted > 0 ? `${a.attended} / ${a.counted}회` : '기록 없음']);
+  const h = m.homework;
+  lines.push(['숙제', h.checked > 0 ? `${h.done} / ${h.checked}회 해옴` : '기록 없음']);
+  const v = m.vocab;
+  let vt = '기록 없음';
+  if (v.tests > 0) {
+    const rt = retests(m);
+    vt = `${r0(v.pct)}% · 단어시험 ${v.tests}회`;
+    if (rt.retested > 0) vt += rt.passed === rt.retested ? ` · 재시 ${rt.retested}회 모두 통과` : ` · 재시 ${rt.retested}회 중 ${rt.passed}회 통과`;
+  }
+  lines.push(['어휘', vt, v.tests > 0 && avg?.vocab != null ? `(반 평균 ${r0(avg.vocab)}%)` : null]);
+  lines.push(['어법', ...pctLine(m.grammar, avg?.grammar)]);
+  lines.push(['독해', ...pctLine(m.reading, avg?.reading)]);
+  const t = m.test;
+  lines.push(['시험 종합', t.count > 0 && t.pct != null ? `${r0(t.pct)}점 · ${t.count}회` : '기록 없음',
+    t.count > 0 && avg?.test != null ? `(반 평균 ${r0(avg.test)}점)` : null]);
   return lines;
 }

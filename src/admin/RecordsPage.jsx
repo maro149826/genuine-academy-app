@@ -4,14 +4,15 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { dayShort, errorText, longDate, shortDate, toISODate } from '../lib/format';
 import { useToast } from '../lib/useToast';
+import { parseWrong } from '../lib/testStats';
 
-const EMPTY_FORM = { progress: '', testEnabled: false, testName: '', testMax: '', homeworkDue: '', vocabHomework: true, homework: [] };
+const EMPTY_FORM = { progress: '', testEnabled: false, testName: '', testMax: '', testCount: '15', questions: [], testLegacy: false, homeworkDue: '', vocabHomework: true, homework: [] };
 const num = (v) => (v === '' || v == null ? null : Number(v));
 const intText = (v) => String(v).replace(/[^0-9]/g, '').slice(0, 4);
 const scoreText = (v) => String(v).replace(/[^0-9.]/g, '').slice(0, 6);
 
 function emptyRow() {
-  return { homework_done: null, review_done: null, vocab_total: '', vocab_wrong: '', vocab_retests: 0, vocab_passed: null, vocab_next: '', test_score: '', commentOn: false, comment: '' };
+  return { homework_done: null, review_done: null, vocab_total: '', vocab_wrong: '', vocab_retests: 0, vocab_passed: null, vocab_next: '', test_score: '', test_wrong: '', commentOn: false, comment: '' };
 }
 
 function rowFromRecord(r) {
@@ -24,6 +25,7 @@ function rowFromRecord(r) {
     vocab_retests: r.vocab_retests ?? 0,
     vocab_passed: r.vocab_passed,
     test_score: r.test_score ?? '',
+    test_wrong: Array.isArray(r.test_wrong) ? (r.test_wrong.length ? r.test_wrong.join(' ') : '0') : '',
     commentOn: Boolean(r.comment),
     comment: r.comment ?? '',
   };
@@ -40,6 +42,19 @@ export default function RecordsPage() {
   const [saving, setSaving] = useState(false);
   const [toast, showToast] = useToast();
   const [pastTick, setPastTick] = useState(0);
+  const [topicData, setTopicData] = useState(null); // { topics, marks: topic_id → { status, started_on, done_on } }
+
+  useEffect(() => {
+    if (!classId) return;
+    setTopicData(null);
+    Promise.all([
+      supabase.from('topics').select('id, area, name, sort, note, active').order('sort'),
+      supabase.from('class_topics').select('topic_id, status, started_on, done_on').eq('class_id', classId),
+    ]).then(([t, m]) => {
+      if (t.error || m.error) { showToast('진도 체크표를 불러오지 못했어요. 새로고침해 주세요.'); return; }
+      setTopicData({ topics: t.data, marks: Object.fromEntries(m.data.map((r) => [r.topic_id, r])) });
+    });
+  }, [classId, showToast]);
 
   useEffect(() => {
     supabase.from('classes').select('id, name').order('name').then(({ data, error }) => {
@@ -54,7 +69,7 @@ export default function RecordsPage() {
     const [st, se] = await Promise.all([
       supabase.from('students').select('id, name').eq('class_id', classId).eq('status', 'approved').order('name'),
       supabase.from('sessions')
-        .select('id, progress, test_enabled, test_name, test_max, homework_due, vocab_homework, homework_items(id, content, position)')
+        .select('id, progress, test_enabled, test_name, test_max, test_count, homework_due, vocab_homework, homework_items(id, content, position), test_questions(no, topic_id)')
         .eq('class_id', classId).eq('date', date).maybeSingle(),
     ]);
     if (st.error || se.error) { showToast('불러오지 못했어요. 새로고침해 주세요.'); return; }
@@ -75,6 +90,9 @@ export default function RecordsPage() {
       testEnabled: session.test_enabled,
       testName: session.test_name ?? '',
       testMax: session.test_max ?? '',
+      testCount: String(session.test_count ?? 15),
+      questions: Array.from({ length: session.test_count ?? 0 }, (_, i) => session.test_questions.find((q) => q.no === i + 1)?.topic_id ?? null),
+      testLegacy: session.test_enabled && session.test_count == null,
       homeworkDue: session.homework_due ?? '',
       vocabHomework: session.vocab_homework,
       homework: [...session.homework_items].sort((a, b) => a.position - b.position).map((h) => h.content),
@@ -111,7 +129,9 @@ export default function RecordsPage() {
   );
 
   function validate() {
-    if (form.testEnabled && (!form.testName.trim() || !(num(form.testMax) > 0))) return '시험 이름과 만점을 적어 주세요.';
+    const count = num(form.testCount);
+    if (form.testEnabled && form.testLegacy && (!form.testName.trim() || !(num(form.testMax) > 0))) return '시험 이름과 만점을 적어 주세요.';
+    if (form.testEnabled && !form.testLegacy && (!form.testName.trim() || !(count >= 1 && count <= 50))) return '시험 이름과 문항 수(1~50)를 적어 주세요.';
     for (const s of loaded.students) {
       const r = rows[s.id];
       const total = num(r.vocab_total);
@@ -119,7 +139,8 @@ export default function RecordsPage() {
       if (wrong != null && total == null) return `${s.name} 학생의 단어 문항 수를 적어 주세요.`;
       if (total != null && total <= 0) return `${s.name} 학생의 단어 문항 수를 다시 확인해 주세요.`;
       if (total != null && wrong != null && wrong > total) return `${s.name} 학생의 틀린 개수가 문항 수보다 많아요.`;
-      if (form.testEnabled && num(r.test_score) != null && num(r.test_score) > num(form.testMax)) return `${s.name} 학생의 시험 점수가 만점보다 높아요.`;
+      if (form.testEnabled && form.testLegacy && num(r.test_score) != null && num(r.test_score) > num(form.testMax)) return `${s.name} 학생의 시험 점수가 만점보다 높아요.`;
+      if (form.testEnabled && !form.testLegacy && parseWrong(r.test_wrong, count).bad) return `${s.name} 학생의 틀린 번호를 확인해 주세요. 1~${count} 사이 번호만 적을 수 있어요.`;
     }
     return null;
   }
@@ -127,6 +148,7 @@ export default function RecordsPage() {
   async function save() {
     const problem = validate();
     if (problem) { showToast(problem); return; }
+    const count = num(form.testCount);
     setSaving(true);
     try {
       const { data: session, error: e1 } = await supabase.from('sessions').upsert({
@@ -135,11 +157,21 @@ export default function RecordsPage() {
         progress: form.progress.trim(),
         test_enabled: form.testEnabled,
         test_name: form.testEnabled ? form.testName.trim() : null,
-        test_max: form.testEnabled ? num(form.testMax) : null,
+        test_max: !form.testEnabled ? null : form.testLegacy ? num(form.testMax) : count,
+        test_count: form.testEnabled && !form.testLegacy ? count : null,
         homework_due: form.homeworkDue || null,
         vocab_homework: form.vocabHomework,
       }, { onConflict: 'class_id,date' }).select('id').single();
       if (e1) throw e1;
+
+      // 시험 문항별 항목: 지우고 다시 넣는다
+      const { error: eq1 } = await supabase.from('test_questions').delete().eq('session_id', session.id);
+      if (eq1) throw eq1;
+      if (form.testEnabled && !form.testLegacy) {
+        const qs = Array.from({ length: count }, (_, i) => ({ session_id: session.id, no: i + 1, topic_id: form.questions[i] ?? null }));
+        const { error: eq2 } = await supabase.from('test_questions').insert(qs);
+        if (eq2) throw eq2;
+      }
 
       const { error: e2 } = await supabase.from('homework_items').delete().eq('session_id', session.id);
       if (e2) throw e2;
@@ -156,6 +188,7 @@ export default function RecordsPage() {
         const away = ['absent', 'canceled'].includes(loaded.attendance[s.id]);
         const total = away ? null : num(r.vocab_total);
         const next = r.vocab_next.trim() || null;
+        const wrong = form.testEnabled && !form.testLegacy ? (parseWrong(r.test_wrong, count).list ?? null) : null;
         const rec = {
           session_id: session.id,
           student_id: s.id,
@@ -166,7 +199,10 @@ export default function RecordsPage() {
           vocab_retests: total == null ? 0 : r.vocab_retests,
           vocab_passed: total == null ? null : r.vocab_passed,
           vocab_next: next,
-          test_score: away || !form.testEnabled ? null : num(r.test_score),
+          test_score: away || !form.testEnabled ? null
+            : form.testLegacy ? num(r.test_score)
+            : (wrong ? count - wrong.length : null),
+          test_wrong: away || !form.testEnabled || form.testLegacy ? null : wrong,
           comment: r.commentOn && r.comment.trim() ? r.comment.trim() : null,
         };
         const hasData = rec.homework_done != null || rec.review_done != null || rec.vocab_total != null || rec.test_score != null || rec.comment != null
@@ -207,8 +243,11 @@ export default function RecordsPage() {
         if (e3) throw e3;
       } else {
         const { error: e3 } = await supabase.from('sessions').update({
-          progress: '', test_enabled: false, test_name: null, test_max: null, homework_due: null, vocab_homework: true,
+          progress: '', test_enabled: false, test_name: null, test_max: null, test_count: null, homework_due: null, vocab_homework: true,
         }).eq('id', id);
+        if (e3) throw e3;
+        const { error: e4 } = await supabase.from('test_questions').delete().eq('session_id', id);
+        if (e4) throw e4;
         if (e3) throw e3;
       }
       showToast('이날 수업 기록을 지웠어요.');
@@ -253,20 +292,12 @@ export default function RecordsPage() {
               </div>
 
               {current && <NoticeCard key={current.id} klass={current} onToast={showToast} />}
-              {current && <TopicsCard key={`t-${current.id}`} klass={current} date={date} onToast={showToast} />}
+              {current && topicData && (
+                <TopicsCard klass={current} date={date} onToast={showToast} topics={topicData.topics.filter((t) => t.active)}
+                  marks={topicData.marks} setMarks={(fn) => setTopicData((d) => ({ ...d, marks: fn(d.marks) }))} />
+              )}
 
-              <div className="card stack12">
-                <label className="check-title">
-                  <input type="checkbox" checked={form.testEnabled} onChange={(e) => editForm({ testEnabled: e.target.checked })} />오늘 시험을 봤어요
-                </label>
-                {form.testEnabled && (
-                  <div className="test-grid">
-                    <label className="field">시험 이름<input className="input" value={form.testName} onChange={(e) => editForm({ testName: e.target.value })} /></label>
-                    <label className="field">만점<input className="input" inputMode="decimal" value={form.testMax} onChange={(e) => editForm({ testMax: scoreText(e.target.value) })} /></label>
-                  </div>
-                )}
-                <div className="sub12">체크하면 오른쪽 표에 점수 칸이 생겨요.</div>
-              </div>
+              <TestCard form={form} editForm={editForm} topicData={topicData} onToast={showToast} />
 
               <div className="card stack12">
                 <div className="row-between">
@@ -318,7 +349,7 @@ export default function RecordsPage() {
                       <th scope="col" style={{ width: '15%' }}>단어 틀림 / 문항</th>
                       <th scope="col" style={{ width: '15%' }}>단어 결과</th>
                       <th scope="col" style={{ width: '12%' }}>단어 외우기 (Day·Unit)</th>
-                      {form.testEnabled && <th scope="col" style={{ width: '10%' }}>{form.testName.trim() || '시험'}</th>}
+                      {form.testEnabled && <th scope="col" style={{ width: '10%' }}>{form.testName.trim() || '시험'}{!form.testLegacy && ' · 틀린 번호'}</th>}
                       <th scope="col" style={{ width: '9%' }}>코멘트</th>
                     </tr>
                   </thead>
@@ -328,7 +359,8 @@ export default function RecordsPage() {
                     )}
                     {loaded.students.map((s) => (
                       <RecordRow key={s.id} student={s} row={rows[s.id]} away={loaded.attendance[s.id]}
-                        testEnabled={form.testEnabled} onChange={(patch) => editRow(s.id, patch)} />
+                        testMode={!form.testEnabled ? 'off' : form.testLegacy ? 'legacy' : 'new'} testCount={num(form.testCount)}
+                        onChange={(patch) => editRow(s.id, patch)} />
                     ))}
                   </tbody>
                 </table>
@@ -384,7 +416,8 @@ function VocabResult({ row, onChange }) {
   );
 }
 
-function RecordRow({ student, row, away, testEnabled, onChange }) {
+function RecordRow({ student, row, away, testMode, testCount, onChange }) {
+  const testEnabled = testMode !== 'off';
   const nextCell = (
     <td>
       <input className="range-in" aria-label={`${student.name} 단어 외우기 범위`} placeholder="예) Day 7-9, Unit 3"
@@ -442,17 +475,125 @@ function RecordRow({ student, row, away, testEnabled, onChange }) {
       </td>
       <td><VocabResult row={row} onChange={onChange} /></td>
       {nextCell}
-      {testEnabled && (
+      {testMode === 'legacy' && (
         <td>
           <input className="score-in" inputMode="decimal" aria-label={`${student.name} 시험 점수`}
             value={row.test_score} onChange={(e) => onChange({ test_score: scoreText(e.target.value) })} />
         </td>
       )}
+      {testMode === 'new' && <td><WrongCell student={student} row={row} count={testCount} onChange={onChange} /></td>}
       {comment}
     </tr>
   );
 }
 
+
+// 틀린 번호 칸: "3 7 12"처럼 적는다. 0 = 다 맞음, 비우면 시험 안 봄.
+function WrongCell({ student, row, count, onChange }) {
+  const parsed = parseWrong(row.test_wrong, count ?? 0);
+  return (
+    <div className="wrong-cell">
+      <input className={`wrong-in${parsed.bad ? ' invalid' : ''}`} aria-label={`${student.name} 틀린 번호`} placeholder="예) 3 7 12"
+        value={row.test_wrong} onChange={(e) => onChange({ test_wrong: e.target.value.replace(/[^0-9 ,]/g, '').slice(0, 80) })} />
+      {parsed.list ? (
+        <span className="wrong-score">{count - parsed.list.length}/{count}</span>
+      ) : (
+        <button className="link-btn" onClick={() => onChange({ test_wrong: '0' })}>만점</button>
+      )}
+    </div>
+  );
+}
+
+// 시험 카드: 이름 · 문항 수 · 문항별 항목. 항목은 이 반 진도 체크표에서 체크한 것(배우는 중·다 나감)만 고를 수 있다.
+function TestCard({ form, editForm, topicData, onToast }) {
+  const [pick, setPick] = useState(null);
+  const count = Math.min(50, Math.max(0, Number(form.testCount) || 0));
+  const topics = topicData?.topics ?? [];
+  const byId = Object.fromEntries(topics.map((t) => [t.id, t]));
+  const usable = topics.filter((t) => t.active && topicData?.marks[t.id]);
+  const order = { grammar: 0, syntax: 1, reading: 2 };
+  usable.sort((a, b) => order[a.area] - order[b.area] || a.sort - b.sort);
+  const qs = Array.from({ length: count }, (_, i) => form.questions[i] ?? null);
+
+  const setQs = (next) => editForm({ questions: next });
+  function tap(i) {
+    if (pick == null) {
+      if (qs[i] != null) { setQs(qs.map((q, j) => (j === i ? null : q))); return; }
+      onToast('위에서 항목을 먼저 골라 주세요.');
+      return;
+    }
+    setQs(qs.map((q, j) => (j === i ? (q === pick ? null : pick) : q)));
+  }
+
+  // 항목별 번호 묶음: 수동태 1~10 · 시제 11~15
+  const groups = [];
+  qs.forEach((q, i) => {
+    const last = groups[groups.length - 1];
+    if (last && last.topic === q && last.to === i) last.to = i + 1;
+    else groups.push({ topic: q, from: i + 1, to: i + 1 });
+  });
+  const unset = qs.filter((q) => q == null).length;
+  const summary = groups.filter((g) => g.topic != null)
+    .map((g) => `${byId[g.topic]?.name ?? '?'} ${g.from === g.to ? g.from : `${g.from}~${g.to}`}`).join(' · ');
+
+  return (
+    <div className="card stack12">
+      <label className="check-title">
+        <input type="checkbox" checked={form.testEnabled} onChange={(e) => editForm({ testEnabled: e.target.checked })} />오늘 시험을 봤어요
+      </label>
+      {form.testEnabled && form.testLegacy && (
+        <>
+          <div className="test-grid">
+            <label className="field">시험 이름<input className="input" value={form.testName} onChange={(e) => editForm({ testName: e.target.value })} /></label>
+            <label className="field">만점<input className="input" inputMode="decimal" value={form.testMax} onChange={(e) => editForm({ testMax: scoreText(e.target.value) })} /></label>
+          </div>
+          <div className="sub12">점수만 적는 예전 방식으로 저장된 시험이에요.</div>
+          <button className="link-btn" onClick={() => editForm({ testLegacy: false, questions: [] })}>문항별 항목 방식으로 바꾸기</button>
+        </>
+      )}
+      {form.testEnabled && !form.testLegacy && (
+        <>
+          <div className="test-grid">
+            <label className="field">시험 이름<input className="input" value={form.testName} placeholder="예) 누적 테스트 5" onChange={(e) => editForm({ testName: e.target.value })} /></label>
+            <label className="field">문항 수<input className="input" inputMode="numeric" value={form.testCount}
+              onChange={(e) => editForm({ testCount: e.target.value.replace(/[^0-9]/g, '').slice(0, 2) })} /></label>
+          </div>
+          <div className="stack8">
+            <div className="sub12">항목을 고르고 번호를 누르면 그 문항에 붙어요. 같은 번호를 다시 누르면 빠져요.</div>
+            {usable.length === 0 ? (
+              <div className="note">진도 체크표에서 이 반이 나간 항목(배우는 중·다 나감)을 먼저 체크해 주세요. 항목 없이 저장해도 점수는 남아요.</div>
+            ) : (
+              <div className="topic-grid">
+                {usable.map((t) => (
+                  <button key={t.id} className={`topic-chip ${pick === t.id ? 'done' : 'none'}`} aria-pressed={pick === t.id}
+                    onClick={() => setPick(pick === t.id ? null : t.id)}>{t.name}</button>
+                ))}
+              </div>
+            )}
+          </div>
+          {count > 0 && (
+            <>
+              <div className="q-grid">
+                {qs.map((q, i) => (
+                  <button key={i} className={`q-cell${q != null ? ' on' : ''}${q != null && q === pick ? ' sel' : ''}`}
+                    title={q != null ? byId[q]?.name : '항목 없음'} onClick={() => tap(i)}>
+                    <b>{i + 1}</b><span>{q != null ? byId[q]?.name ?? '?' : '—'}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="row-between wrap">
+                <button className="link-btn" disabled={pick == null} onClick={() => setQs(qs.map(() => pick))}>전체를 고른 항목으로</button>
+                <button className="link-btn" disabled={unset === count} onClick={() => setQs(qs.map(() => null))}>모두 비우기</button>
+              </div>
+              <div className="sub12">{summary || '아직 항목을 붙인 문항이 없어요.'}{unset > 0 && summary ? ` · 항목 없음 ${unset}문항` : ''}</div>
+            </>
+          )}
+        </>
+      )}
+      <div className="sub12">{form.testEnabled && !form.testLegacy ? '오른쪽 표에 학생마다 틀린 번호만 적으면 점수가 자동으로 계산돼요. 다 맞으면 0이나 [만점].' : '체크하면 오른쪽 표에 시험 칸이 생겨요.'}</div>
+    </div>
+  );
+}
 
 // 반별 진도 체크표: 항목을 누를 때마다 안 나감 → 배우는 중 → 다 나감 → 안 나감.
 // 누른 날짜는 지금 보고 있는 수업 날짜로 남는다. 수업 기록 저장과 따로 바로 저장된다.
@@ -460,22 +601,9 @@ const TOPIC_AREAS = [['grammar', '문법'], ['syntax', '구문독해 (천일문 
 const TOPIC_NEXT = { none: 'learning', learning: 'done', done: null };
 const TOPIC_LABEL = { none: '안 나감', learning: '배우는 중', done: '다 나감' };
 
-function TopicsCard({ klass, date, onToast }) {
-  const [topics, setTopics] = useState(null);
-  const [marks, setMarks] = useState({}); // topic_id → { status, started_on, done_on }
+function TopicsCard({ klass, date, onToast, topics, marks, setMarks }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(null);
-
-  useEffect(() => {
-    Promise.all([
-      supabase.from('topics').select('id, area, name, sort, note').eq('active', true).order('sort'),
-      supabase.from('class_topics').select('topic_id, status, started_on, done_on').eq('class_id', klass.id),
-    ]).then(([t, m]) => {
-      if (t.error || m.error) { onToast('진도 체크표를 불러오지 못했어요. 새로고침해 주세요.'); return; }
-      setTopics(t.data);
-      setMarks(Object.fromEntries(m.data.map((r) => [r.topic_id, r])));
-    });
-  }, [klass.id, onToast]);
 
   async function step(topic) {
     const cur = marks[topic.id]?.status ?? 'none';
@@ -497,7 +625,6 @@ function TopicsCard({ klass, date, onToast }) {
     });
   }
 
-  if (!topics) return null;
   const count = (area, st) => topics.filter((t) => t.area === area && marks[t.id]?.status === st).length;
 
   return (

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { cycleRange, errorText, monthDay } from '../lib/format';
 import { useToast } from '../lib/useToast';
-import Radar, { radarAverage, radarValues } from '../components/Radar';
+import Radar, { radarAverage, radarAxes, radarValues } from '../components/Radar';
 import { metricLines, writeReport } from '../lib/reportText';
 import ReportView from '../link/ReportView';
 
@@ -190,7 +190,7 @@ function ReportDetail({ cycle, showToast, onChanged }) {
 
       <div className="report-top">
         <div className="card radar-card">
-          <Radar values={radarValues(m)} average={radarAverage(avg)} label={`${name} 학생 5개 항목 방사형 그래프`} />
+          <Radar values={radarValues(m)} average={radarAverage(avg, m)} axes={radarAxes(m)} label={`${name} 학생 5개 항목 방사형 그래프`} />
         </div>
         <div className="card metric-card">
           {lines.map(([k, v, extra], i) => (
@@ -217,7 +217,12 @@ function ReportDetail({ cycle, showToast, onChanged }) {
           <span>근거 · 출결 {m.attendance.counted}건</span>
           <span>근거 · 숙제 체크 {m.homework.checked}건</span>
           <span>근거 · 단어 점수 {m.vocab.tests}건{(m.vocab.retested ?? m.first_pass?.retested) ? ` · 재시 ${m.vocab.retested ?? m.first_pass.retested}건` : ''}</span>
-          <span>근거 · 오답 정리 체크 {m.review?.checked ?? 0}건</span>
+          {'grammar' in m ? (
+            <>
+              <span>근거 · 어법 문항 {m.grammar.total}개</span>
+              <span>근거 · 독해 문항 {m.reading.total}개</span>
+            </>
+          ) : <span>근거 · 오답 정리 체크 {m.review?.checked ?? 0}건</span>}
           <span>근거 · 시험 {m.test.count}건</span>
           {comments.length > 0 && <span className="blue">선생님 코멘트 {comments.length}건 · 참고</span>}
         </div>

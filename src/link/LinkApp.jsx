@@ -6,6 +6,7 @@ import { linkClient } from './linkClient';
 import Home from './Home';
 import Records from './Records';
 import Cycles from './Cycles';
+import Tests from './Tests';
 import ReportView from './ReportView';
 import { findReport } from './model';
 import { BottomNav, Chevron } from './ui';
@@ -60,6 +61,7 @@ export default function LinkApp() {
       <Route index element={<Home view={view} h={h} />} />
       <Route path="records" element={<Records view={view} h={h} />} />
       <Route path="cycles" element={<Cycles view={view} h={h} />} />
+      <Route path="tests" element={<Tests view={view} h={h} token={token} />} />
       <Route path="report" element={isParent ? <ReportRoute view={view} h={h} /> : <Navigate to={`/s${h}`} replace />} />
       <Route path="report/:cycleId" element={isParent ? <ReportRoute view={view} h={h} /> : <Navigate to={`/s${h}`} replace />} />
       <Route path="*" element={<Navigate to={`/s${h}`} replace />} />

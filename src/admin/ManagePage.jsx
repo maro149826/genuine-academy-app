@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
+import { fetchAll } from '../lib/fetchAll';
 import { cycleRange, digits, errorText, formatPhone, isPhone, monthDay } from '../lib/format';
 import { useToast } from '../lib/useToast';
 
@@ -26,17 +27,6 @@ const FEE = { 초: 240000, 중: 300000, 고: 350000 };
 const manwon = (won) => `${(won / 10000).toLocaleString('ko-KR')}만원`;
 
 // 1000줄이 넘어도 다 받아 오기(Supabase는 한 번에 1000줄까지 준다)
-async function fetchAll(make) {
-  const size = 1000;
-  const rows = [];
-  for (let from = 0; ; from += size) {
-    const { data, error } = await make().range(from, from + size - 1);
-    if (error) return { data: null, error };
-    rows.push(...data);
-    if (data.length < size) return { data: rows, error: null };
-  }
-}
-
 export default function ManagePage() {
   const [classes, setClasses] = useState([]);
   const [students, setStudents] = useState([]);

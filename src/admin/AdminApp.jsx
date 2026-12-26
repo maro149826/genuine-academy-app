@@ -6,11 +6,13 @@ import AttendancePage from './AttendancePage';
 import RecordsPage from './RecordsPage';
 import ReportsPage from './ReportsPage';
 import CounselPage from './CounselPage';
+import TestsPage from './TestsPage';
 
-// 조교: 출결, 반별 수업 기록까지만. 총평·상담·학생 반 관리는 선생님만.
+// 조교: 출결, 반별 수업 기록, 시험 분석까지만. 총평·상담·학생 반 관리는 선생님만.
 const MENU = [
   { to: 'attendance', label: '출결', teacherOnly: false },
   { to: 'records', label: '반별 수업 기록', teacherOnly: false },
+  { to: 'tests', label: '시험 분석', teacherOnly: false },
   { to: 'reports', label: '총평', teacherOnly: true },
   { to: 'counsel', label: '상담', teacherOnly: true },
   { to: 'manage', label: '학생 · 반 관리', teacherOnly: true },
@@ -60,6 +62,7 @@ export default function AdminApp() {
           <Route index element={<Navigate to="attendance" replace />} />
           <Route path="attendance" element={<AttendancePage isTeacher={isTeacher} />} />
           <Route path="records" element={<RecordsPage />} />
+          <Route path="tests" element={<TestsPage />} />
           <Route path="reports" element={teacherOnly(<ReportsPage />)} />
           <Route path="counsel" element={teacherOnly(<CounselPage />)} />
           <Route path="manage" element={teacherOnly(<ManagePage />)} />

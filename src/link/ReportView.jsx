@@ -1,6 +1,6 @@
 // 기준 시안: genuine-design/08_학생학부모_총평.html
 // 학부모 링크의 총평 화면. 선생님 총평(03)의 "학부모 화면 미리보기"에서도 같은 화면을 쓴다.
-import Radar, { radarAverage, radarValues } from '../components/Radar';
+import Radar, { radarAverage, radarAxes, radarValues } from '../components/Radar';
 import { cycleRange, monthDay } from '../lib/format';
 import { metricLines } from '../lib/reportText';
 
@@ -20,7 +20,7 @@ export default function ReportView({ name, className, cycle, report, back }) {
         </div>
 
         <div className="m-card m-radar">
-          <Radar values={radarValues(report.metrics)} average={radarAverage(report.class_avg)} label={`${name} 학생 5개 항목 방사형 그래프`} />
+          <Radar values={radarValues(report.metrics)} average={radarAverage(report.class_avg, report.metrics)} axes={radarAxes(report.metrics)} label={`${name} 학생 5개 항목 방사형 그래프`} />
           <div className="m-legend">
             <span><i className="me" />{name}</span>
             <span><i className="avg" />반 평균</span>
