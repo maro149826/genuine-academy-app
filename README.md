@@ -32,6 +32,7 @@ SQL Editor에서 순서대로 실행한다.
 22. `supabase/022_syntax_topics.sql`: 진도 체크표에 구문독해(천일문 기본 챕터 16개) 추가.
 23. `supabase/023_syntax_no_unit.sql`: 구문독해 칩의 Unit 범위 표시를 뺀다.
 24. `supabase/024_tests.sql`: 시험 기록(문항별 항목 + 틀린 번호), 총평에 어법·독해 정답률, 학생·학부모 시험 탭(link_tests).
+25. `supabase/025_link_vocab.sql`: 학생·학부모 시험 탭에 어휘(단어시험) 정답률 추이.
 
 체험 데이터: `supabase/demo/demo_seed.sql`(넣기), `supabase/demo/demo_cleanup.sql`(지우기).
 

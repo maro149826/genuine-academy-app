@@ -41,12 +41,17 @@ export default function Tests({ view, h, token }) {
 
 function TestsBody({ data, name }) {
   const tests = data.tests;
-  if (tests.length === 0) return <div className="m-card m-empty">아직 기록된 시험이 없어요.</div>;
+  const vocab = (data.vocab ?? []).map((v) => ({
+    date: v.date, name: '단어시험', score: Number(v.total) - Number(v.wrong), max: Number(v.total),
+    pct: ((Number(v.total) - Number(v.wrong)) * 100) / Number(v.total), avg: v.class_avg == null ? null : Number(v.class_avg),
+  }));
+  if (tests.length === 0 && vocab.length === 0) return <div className="m-card m-empty">아직 기록된 시험이 없어요.</div>;
   const topicsById = Object.fromEntries(data.topics.map((t) => [t.id, t]));
   const stats = topicStats(tests);
   const area = areaSummary(stats, topicsById);
   const points = trendPoints(tests);
-  const overall = points.reduce((s, p) => s + p.pct, 0) / points.length;
+  const overall = points.length ? points.reduce((s, p) => s + p.pct, 0) / points.length : null;
+  const vocabMean = vocab.length ? vocab.reduce((s, v) => s + v.pct, 0) / vocab.length : null;
   const rows = stats
     .map((s) => ({ ...s, t: topicsById[s.topic_id] }))
     .filter((s) => s.t)
@@ -56,15 +61,25 @@ function TestsBody({ data, name }) {
   return (
     <>
       <div className="m-card m-test-sum">
-        <div><span>시험 평균</span><b>{r0(overall)}점</b></div>
+        <div><span>시험 평균</span><b>{overall == null ? '—' : `${r0(overall)}점`}</b></div>
+        <div><span>어휘</span><b>{vocabMean == null ? '—' : `${r0(vocabMean)}%`}</b></div>
         <div><span>어법</span><b>{area.grammar.total ? `${r0(area.grammar.pct)}%` : '—'}</b></div>
         <div><span>독해</span><b>{area.reading.total ? `${r0(area.reading.pct)}%` : '—'}</b></div>
       </div>
 
-      <div className="m-card stack10">
-        <div className="m-t16">점수 추이</div>
-        <ScoreTrend points={points} label={name} narrow />
-      </div>
+      {points.length > 0 && (
+        <div className="m-card stack10">
+          <div className="m-t16">시험 점수 추이</div>
+          <ScoreTrend points={points} label={name} narrow />
+        </div>
+      )}
+
+      {vocab.length > 0 && (
+        <div className="m-card stack10">
+          <div className="m-t16">어휘 · 단어시험 정답률</div>
+          <ScoreTrend points={vocab} label={name} narrow unit="%" note="단어시험마다 맞힌 비율이에요." />
+        </div>
+      )}
 
       {rows.length > 0 && (
         <div className="m-card stack14">
@@ -79,14 +94,14 @@ function TestsBody({ data, name }) {
         </div>
       )}
 
-      <div className="m-card m-list">
+      {tests.length > 0 && <div className="m-card m-list">
         {[...tests].reverse().slice(0, 10).map((t) => (
           <div key={t.session_id} className="m-list-row">
             <span className="m-sub">{monthDay(t.date)} · {t.name}</span>
             <span className="b">{Number(t.score)} / {Number(t.max)}{t.class_avg != null && <span className="m-extra"> (반 평균 {r0(t.class_avg)}점)</span>}</span>
           </div>
         ))}
-      </div>
+      </div>}
     </>
   );
 }
