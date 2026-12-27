@@ -11,11 +11,11 @@ const md = (iso) => { const [, m, d] = iso.split('-'); return `${Number(m)}/${Nu
 const r0 = (v) => Math.round(v);
 
 // 점수 추이: points = [{ date, name, score, max, pct, avg }]
-export function ScoreTrend({ points, label = '점수', avgLabel = '반 평균', narrow = false }) {
+export function ScoreTrend({ points, label = '점수', avgLabel = '반 평균', narrow = false, unit = '점', note = '100점 기준으로 바꾼 점수예요.' }) {
   const W = narrow ? 380 : 640; // 휴대폰에서는 좁은 캔버스로 그려 글자가 작아지지 않게
   const H = narrow ? 200 : 220;
   const [hover, setHover] = useState(null);
-  if (points.length === 0) return <div className="chart-empty">아직 시험 기록이 없어요.</div>;
+  if (points.length === 0) return <div className="chart-empty">아직 기록이 없어요.</div>;
   const pw = W - PAD.l - PAD.r;
   const ph = H - PAD.t - PAD.b;
   const n = points.length;
@@ -61,8 +61,8 @@ export function ScoreTrend({ points, label = '점수', avgLabel = '반 평균', 
         {hp && (
           <div className={`chart-tip${x(hover) > W * 0.6 ? ' left' : ''}`} style={{ left: `${(x(hover) / W) * 100}%` }}>
             <div className="tip-head">{md(hp.date)} · {hp.name}</div>
-            <div>{label} <b>{r0(hp.pct)}점</b> <span className="tip-sub">({fmt(hp.score)}/{fmt(hp.max)})</span></div>
-            {hp.avg != null && <div>{avgLabel} <b>{r0(hp.avg)}점</b></div>}
+            <div>{label} <b>{r0(hp.pct)}{unit}</b> <span className="tip-sub">({fmt(hp.score)}/{fmt(hp.max)})</span></div>
+            {hp.avg != null && <div>{avgLabel} <b>{r0(hp.avg)}{unit}</b></div>}
           </div>
         )}
       </div>
@@ -73,7 +73,7 @@ export function ScoreTrend({ points, label = '점수', avgLabel = '반 평균', 
           {points.map((p, i) => <tr key={i}><td>{p.date}</td><td>{p.name}</td><td>{r0(p.pct)}</td><td>{p.avg == null ? '-' : r0(p.avg)}</td></tr>)}
         </tbody>
       </table>
-      <div className="chart-note">100점 기준으로 바꾼 점수예요. 점을 누르거나 마우스를 올리면 자세히 보여요.</div>
+      <div className="chart-note">{note} 점을 누르거나 마우스를 올리면 자세히 보여요.</div>
     </div>
   );
 }

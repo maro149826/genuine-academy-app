@@ -31,21 +31,25 @@ export default function TestsPage() {
     setData(null);
     setWho('all');
     (async () => {
-      const [st, se, tp, ct] = await Promise.all([
+      const [st, se, vc, tp, ct] = await Promise.all([
         supabase.from('students').select('id, name').eq('class_id', classId).eq('status', 'approved').order('name'),
         supabase.from('sessions').select('id, date, test_name, test_max, test_count, test_questions(no, topic_id)')
           .eq('class_id', classId).eq('test_enabled', true).order('date'),
+        fetchAll(() => supabase.from('student_records')
+          .select('student_id, session_id, vocab_total, vocab_wrong, vocab_retests, vocab_passed, sessions!inner(date, class_id)')
+          .eq('sessions.class_id', classId).not('vocab_total', 'is', null).not('vocab_wrong', 'is', null)
+          .order('session_id').order('student_id')),
         supabase.from('topics').select('id, area, name, sort'),
         supabase.from('class_topics').select('topic_id, status').eq('class_id', classId),
       ]);
-      if (st.error || se.error || tp.error || ct.error) { if (alive) showToast('불러오지 못했어요. 새로고침해 주세요.'); return; }
+      if (st.error || se.error || vc.error || tp.error || ct.error) { if (alive) showToast('불러오지 못했어요. 새로고침해 주세요.'); return; }
       const ids = se.data.map((s) => s.id);
       const rc = ids.length
         ? await fetchAll(() => supabase.from('student_records').select('student_id, session_id, test_score, test_wrong')
           .in('session_id', ids).not('test_score', 'is', null).order('session_id').order('student_id'))
         : { data: [], error: null };
       if (rc.error) { if (alive) showToast('불러오지 못했어요. 새로고침해 주세요.'); return; }
-      if (alive) setData({ students: st.data, sessions: se.data, records: rc.data, topics: tp.data, marks: Object.fromEntries(ct.data.map((m) => [m.topic_id, m.status])) });
+      if (alive) setData({ students: st.data, sessions: se.data, records: rc.data, vocab: vc.data, topics: tp.data, marks: Object.fromEntries(ct.data.map((m) => [m.topic_id, m.status])) });
     })();
     return () => { alive = false; };
   }, [classId, showToast]);
@@ -78,8 +82,8 @@ export default function TestsPage() {
               <button key={s.id} className={`pill sm${who === s.id ? ' on' : ''}`} onClick={() => setWho(s.id)}>{s.name}</button>
             ))}
           </div>
-          {model.sessions.length === 0 ? (
-            <div className="placeholder"><p>아직 이 반에 기록된 시험이 없어요. 반별 수업 기록에서 [오늘 시험을 봤어요]를 체크하고 저장해 주세요.</p></div>
+          {model.sessions.length === 0 && model.vocabAll.length === 0 ? (
+            <div className="placeholder"><p>아직 이 반에 기록된 시험이나 단어시험이 없어요. 반별 수업 기록에서 저장하면 여기에 쌓여요.</p></div>
           ) : who === 'all' ? <ClassView model={model} /> : <StudentView model={model} student={model.students.find((s) => s.id === who)} />}
         </>
       )}
@@ -89,7 +93,7 @@ export default function TestsPage() {
 }
 
 // 시험마다 반 평균(100점 기준), 학생마다 시험 목록
-function buildModel({ students, sessions, records, topics, marks }) {
+function buildModel({ students, sessions, records, vocab, topics, marks }) {
   const topicsById = Object.fromEntries(topics.map((t) => [t.id, t]));
   const bySession = {};
   for (const r of records) (bySession[r.session_id] ??= []).push(r);
@@ -102,7 +106,19 @@ function buildModel({ students, sessions, records, topics, marks }) {
     const r = (bySession[t.id] ?? []).find((x) => x.student_id === sid);
     return r ? [{ date: t.date, name: t.test_name, count: t.test_count, max: t.test_max, score: r.test_score, wrong: r.test_wrong, class_avg: t.avg, questions: t.questions }] : [];
   });
-  return { students, sessions: tests, topicsById, marks, testsOf };
+  // 단어시험(어휘): 수업마다 정답률, 반 평균은 그날 본 학생들 평균
+  const vocabRows = vocab.map((r) => ({
+    sid: r.student_id, session: r.session_id, date: r.sessions.date, total: Number(r.vocab_total), wrong: Number(r.vocab_wrong),
+    pct: ((Number(r.vocab_total) - Number(r.vocab_wrong)) * 100) / Number(r.vocab_total), retests: r.vocab_retests, passed: r.vocab_passed,
+  })).filter((r) => r.total > 0).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  const vocabAvg = {};
+  for (const r of vocabRows) (vocabAvg[r.session] ??= []).push(r.pct);
+  for (const k of Object.keys(vocabAvg)) vocabAvg[k] = vocabAvg[k].reduce((a, b) => a + b, 0) / vocabAvg[k].length;
+  const vocabOf = (sid) => vocabRows.filter((r) => r.sid === sid)
+    .map((r) => ({ date: r.date, name: '단어시험', score: r.total - r.wrong, max: r.total, pct: r.pct, avg: vocabAvg[r.session], retests: r.retests, passed: r.passed }));
+  const vocabClass = [...new Set(vocabRows.map((r) => r.session))]
+    .map((sess) => { const first = vocabRows.find((r) => r.session === sess); return { date: first.date, name: '단어시험 반 평균', score: vocabAvg[sess], max: 100, pct: vocabAvg[sess], avg: null }; });
+  return { students, sessions: tests, topicsById, marks, testsOf, vocabOf, vocabClass, vocabAll: vocabRows };
 }
 
 // 항목 막대용 줄: 영역 순서 → 항목 순서. 진도 체크표에서 '배우는 중'이면 약점으로 표시하지 않는다.
@@ -141,6 +157,12 @@ function SummaryTiles({ items }) {
 }
 
 const pctText = (g) => (g.total > 0 ? `${r0(g.pct)}%` : '—');
+const vocabMean = (list) => (list.length ? `${r0(list.reduce((s, v) => s + v.pct, 0) / list.length)}%` : '—');
+function vocabSub(list) {
+  const retested = list.filter((v) => v.retests > 0);
+  const passed = retested.filter((v) => v.passed).length;
+  return `단어시험 ${list.length}회${retested.length ? ` · 재시 ${retested.length}회 중 ${passed}회 통과` : ''}`;
+}
 
 function ClassView({ model }) {
   // 반 전체 항목 정답률: 학생들의 문항 결과를 모두 합친다
@@ -167,12 +189,17 @@ function ClassView({ model }) {
     <div className="stack16">
       <SummaryTiles items={[
         ['시험 평균', overall == null ? '—' : `${r0(overall)}점`, `시험 ${points.length}개 · 100점 기준`],
+        ['어휘 정답률', vocabMean(model.vocabClass), model.vocabClass.length ? `단어시험 ${model.vocabClass.length}회` : '기록 없음'],
         ['어법 정답률', pctText(area.grammar), area.grammar.total ? `${area.grammar.total}문항` : '기록 없음'],
         ['독해 정답률', pctText(area.reading), area.reading.total ? `${area.reading.total}문항` : '기록 없음'],
       ]} />
       <div className="card stack12">
         <div className="t16">반 평균 점수 추이</div>
         <ScoreTrend points={points} label="반 평균" />
+      </div>
+      <div className="card stack12">
+        <div className="t16">어휘 · 단어시험 반 평균 정답률 추이</div>
+        <ScoreTrend points={model.vocabClass} label="반 평균" unit="%" note="그날 단어시험을 본 학생들의 평균 정답률이에요." />
       </div>
       <div className="card stack16">
         <div className="row-between wrap"><div className="t16">항목별 정답률 · 반 전체</div><div className="sub12">문항에 항목을 붙인 시험만 계산해요</div></div>
@@ -190,6 +217,7 @@ function StudentView({ model, student }) {
   const area = areaSummary(stats, model.topicsById);
   const points = trendPoints(tests);
   const overall = points.length ? points.reduce((s, p) => s + p.pct, 0) / points.length : null;
+  const vocab = model.vocabOf(student.id);
   const focus = rows.filter((r) => r.status === 'weak' || r.status === 'slipping')
     .sort((a, b) => (a.recentPct ?? a.pct) - (b.recentPct ?? b.pct)).slice(0, 3);
 
@@ -197,6 +225,7 @@ function StudentView({ model, student }) {
     <div className="stack16">
       <SummaryTiles items={[
         ['시험 평균', overall == null ? '—' : `${r0(overall)}점`, `시험 ${points.length}개 · 100점 기준`],
+        ['어휘 정답률', vocabMean(vocab), vocab.length ? vocabSub(vocab) : '기록 없음'],
         ['어법 정답률', pctText(area.grammar), area.grammar.total ? `${area.grammar.correct}/${area.grammar.total}문항` : '기록 없음'],
         ['독해 정답률', pctText(area.reading), area.reading.total ? `${area.reading.correct}/${area.reading.total}문항` : '기록 없음'],
       ]} />
@@ -213,6 +242,10 @@ function StudentView({ model, student }) {
       <div className="card stack12">
         <div className="t16">{student.name} 점수 추이</div>
         <ScoreTrend points={points} label={student.name} />
+      </div>
+      <div className="card stack12">
+        <div className="t16">어휘 · 단어시험 정답률 추이</div>
+        <ScoreTrend points={vocab} label={student.name} unit="%" note="단어시험마다 맞힌 비율이에요. 반 평균은 그날 본 학생들 평균이에요." />
       </div>
       <div className="card stack16">
         <div className="row-between wrap"><div className="t16">항목별 정답률</div><div className="sub12">익힘 = 최근 8문항 80% 이상 · 4문항 미만은 판단 중</div></div>
