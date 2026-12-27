@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useStaff } from './useStaff';
@@ -7,6 +8,7 @@ import RecordsPage from './RecordsPage';
 import ReportsPage from './ReportsPage';
 import CounselPage from './CounselPage';
 import TestsPage from './TestsPage';
+import { downloadBackup, LAST_BACKUP_KEY } from './backup';
 
 // 조교: 출결, 반별 수업 기록, 시험 분석까지만. 총평·상담·학생 반 관리는 선생님만.
 const MENU = [
@@ -52,6 +54,7 @@ export default function AdminApp() {
             {m.label}
           </NavLink>
         ))}
+        {isTeacher && <BackupButton />}
         <div className="nav-foot">
           <span>{staff.name} · {isTeacher ? '선생님' : '조교'}</span>
           <button onClick={() => supabase.auth.signOut()}>로그아웃</button>
@@ -69,6 +72,36 @@ export default function AdminApp() {
           <Route path="*" element={<Navigate to="attendance" replace />} />
         </Routes>
       </main>
+    </div>
+  );
+}
+
+// 데이터 백업 버튼: 누르면 모든 기록이 담긴 파일 하나를 내려받는다. 마지막으로 받은 날을 보여준다(이 브라우저 기준).
+function BackupButton() {
+  const [busy, setBusy] = useState(false);
+  const [last, setLast] = useState(() => localStorage.getItem(LAST_BACKUP_KEY));
+  const days = last ? Math.floor((Date.now() - new Date(last).getTime()) / 86400000) : null;
+
+  async function run() {
+    setBusy(true);
+    try {
+      const counts = await downloadBackup();
+      setLast(localStorage.getItem(LAST_BACKUP_KEY));
+      const total = Object.values(counts).reduce((a, b) => a + b, 0);
+      window.alert(`백업 파일을 내려받았어요. (기록 ${total.toLocaleString('ko-KR')}줄)\n컴퓨터의 '다운로드' 폴더에 있어요. 구글 드라이브 같은 안전한 곳에 옮겨 두세요.`);
+    } catch (err) {
+      window.alert(`백업하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.\n(${err.message})`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="backup-box">
+      <button disabled={busy} onClick={run}>{busy ? '백업 중…' : '데이터 백업 받기'}</button>
+      <span className={days == null || days >= 30 ? 'due' : ''}>
+        {days == null ? '아직 백업한 적 없어요' : days === 0 ? '오늘 백업했어요' : `마지막 백업 ${days}일 전`}
+      </span>
     </div>
   );
 }

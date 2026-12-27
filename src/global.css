@@ -588,3 +588,10 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 .m-test-sum b { font-size: 22px; font-weight: 700; }
 .m-page .stack10 { display: flex; flex-direction: column; gap: 10px; }
 .m-page .stack14 { display: flex; flex-direction: column; gap: 14px; }
+/* 데이터 백업 버튼 (왼쪽 메뉴 아래) */
+.admin-nav .backup-box { margin-top: auto; padding: 12px; display: flex; flex-direction: column; gap: 6px; border-top: 1px solid #2A2D35; }
+.admin-nav .backup-box + .nav-foot { margin-top: 0; }
+.admin-nav .backup-box button { height: 36px; border: 1px solid #3A3E47; border-radius: 8px; background: #22252C; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
+.admin-nav .backup-box button:disabled { opacity: .6; cursor: default; }
+.admin-nav .backup-box span { font-size: 12px; color: #8A919C; }
+.admin-nav .backup-box span.due { color: #F3A57A; }
