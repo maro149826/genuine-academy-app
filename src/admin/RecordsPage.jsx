@@ -5,6 +5,8 @@ import { supabase } from '../lib/supabase';
 import { dayShort, errorText, longDate, shortDate, toISODate } from '../lib/format';
 import { useToast } from '../lib/useToast';
 import { parseWrong } from '../lib/testStats';
+import { useLessonDate } from '../lib/useLessonDate';
+import { NotToday } from './AttendancePage';
 
 const EMPTY_FORM = { progress: '', testEnabled: false, testName: '', testMax: '', testCount: '15', questions: [], testLegacy: false, homeworkDue: '', vocabHomework: true, homework: [] };
 const num = (v) => (v === '' || v == null ? null : Number(v));
@@ -33,13 +35,15 @@ function rowFromRecord(r) {
 }
 
 export default function RecordsPage() {
-  const [date, setDate] = useState(() => toISODate(new Date()));
+  const [holdDate, setHoldDate] = useState(false);
+  const [date, setDate] = useLessonDate(holdDate);
   const [classes, setClasses] = useState([]);
   const [classId, setClassId] = useState(null);
   const [loaded, setLoaded] = useState(null); // { students, attendance, existing:Set }
   const [form, setForm] = useState(EMPTY_FORM);
   const [rows, setRows] = useState({});
   const [dirty, setDirty] = useState(false);
+  useEffect(() => { setHoldDate(dirty); }, [dirty]);
   const [saving, setSaving] = useState(false);
   const [toast, showToast] = useToast();
   const [pastTick, setPastTick] = useState(0);
@@ -271,6 +275,7 @@ export default function RecordsPage() {
         <div className="page-head">
           <div className="sub">{longDate(date)}{current ? ` · ${current.name}` : ''}{loaded ? ` · ${loaded.students.length}명` : ''}</div>
           <h1>반별 수업 기록</h1>
+          <NotToday date={date} setDate={(d) => guard(setDate)(d)} />
         </div>
         <div className="head-tools">
           <input type="date" className="date-pill" aria-label="날짜 바꾸기" value={date}

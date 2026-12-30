@@ -5,11 +5,12 @@ import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { atTime, dayShort, errorText, hhmm, longDate, monthDay, shortDate, toISODate } from '../lib/format';
 import { useToast } from '../lib/useToast';
+import { useLessonDate } from '../lib/useLessonDate';
 
 const STATUS_LABEL = { present: '출석', absent: '결석', canceled: '휴강' };
 
 export default function AttendancePage({ isTeacher }) {
-  const [date, setDate] = useState(() => toISODate(new Date()));
+  const [date, setDate] = useLessonDate();
   const [classes, setClasses] = useState([]);
   const [classId, setClassId] = useState(null);
   const [data, setData] = useState(null);
@@ -368,6 +369,7 @@ function Head({ date, setDate }) {
       <div className="page-head">
         <div className="sub">{longDate(date)}</div>
         <h1>출결</h1>
+        <NotToday date={date} setDate={setDate} />
       </div>
       <div className="head-tools">
         <input type="date" className="date-pill" aria-label="날짜 바꾸기" value={date}
@@ -561,5 +563,17 @@ function StudentRow({ student, date, session, status, cycle, dotTips: tips, repo
       </td>
       <td>{chip}</td>
     </tr>
+  );
+}
+
+// 오늘이 아닌 날짜를 보고 있으면 눈에 띄게 알린다(지난 날짜에 잘못 찍는 일 막기)
+export function NotToday({ date, setDate }) {
+  const today = toISODate(new Date());
+  if (date === today) return null;
+  return (
+    <div className="date-warn" role="status">
+      오늘이 아닌 <b>{dayShort(date)}</b> 기록을 보고 있어요.
+      <button className="link-btn" onClick={() => setDate(today)}>오늘로 가기</button>
+    </div>
   );
 }

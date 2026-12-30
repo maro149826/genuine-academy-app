@@ -599,3 +599,7 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 /* 단어 결과: 통과 · 재시험 · 미통과 */
 .seg2.three, .records-t .seg2.three { grid-template-columns: repeat(3, 50px); }
 .chip-btn.orange { background: var(--orange-soft); color: var(--orange-btn); }
+
+/* 오늘이 아닌 날짜를 보고 있을 때 */
+.date-warn { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; padding: 8px 12px; border-radius: 8px; background: var(--orange-soft); color: var(--orange-btn); font-size: 13px; }
+.date-warn .link-btn { color: var(--orange-btn); text-decoration: underline; align-self: center; }
