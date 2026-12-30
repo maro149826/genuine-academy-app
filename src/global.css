@@ -595,3 +595,7 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 .admin-nav .backup-box button:disabled { opacity: .6; cursor: default; }
 .admin-nav .backup-box span { font-size: 12px; color: #8A919C; }
 .admin-nav .backup-box span.due { color: #F3A57A; }
+
+/* 단어 결과: 통과 · 재시험 · 미통과 */
+.seg2.three, .records-t .seg2.three { grid-template-columns: repeat(3, 50px); }
+.chip-btn.orange { background: var(--orange-soft); color: var(--orange-btn); }

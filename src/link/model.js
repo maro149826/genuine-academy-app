@@ -42,8 +42,15 @@ export function vocabParts(r) {
   const n = r.vocab_retests ?? 0;
   let result = null;
   if (r.vocab_passed) result = n > 0 ? `재시험${n} 통과` : '통과';
+  else if (r.vocab_failed) result = n > 0 ? `재시험${n} 미통과` : '미통과';
   else if (n > 0) result = `재시험${n} 대기`;
-  return { score: `${r.vocab_total}개 중 ${r.vocab_wrong}개 틀림`, result, retested: n > 0, passed: Boolean(r.vocab_passed) };
+  return { score: `${r.vocab_total}개 중 ${r.vocab_wrong}개 틀림`, result, retested: n > 0, passed: Boolean(r.vocab_passed), failed: Boolean(r.vocab_failed) };
+}
+
+// 시험 점수를 100점 기준으로: 8/10 → 80
+export function score100(score, max) {
+  if (score == null || !(Number(max) > 0)) return null;
+  return Math.round((Number(score) * 100) / Number(max));
 }
 
 export const num = (v) => {

@@ -2,7 +2,7 @@
 import { Link, useSearchParams } from 'react-router-dom';
 import { atTime, cycleRange, dayShort, monthDay } from '../lib/format';
 import { BottomNav, Chevron } from './ui';
-import { cycleSummary, findReport, lessonsByCycle, num, vocabParts } from './model';
+import { cycleSummary, findReport, lessonsByCycle, num, score100, vocabParts } from './model';
 
 const CHIP_COUNT = 3; // 진행 중 + 최근 2개
 
@@ -108,10 +108,10 @@ function LessonRow({ l }) {
   const v = vocabParts(r);
   if (v) {
     const text = v.result ? (v.retested ? `단어 ${v.score} → ${v.result}` : `단어 ${v.score} · ${v.result}`) : `단어 ${v.score}`;
-    chips.push([text, v.retested ? 'orange-soft' : 'gray']);
+    chips.push([text, v.failed ? 'orange' : v.retested ? 'orange-soft' : 'gray']);
   }
   if (r?.vocab_next) chips.push([`단어 외우기 ${r.vocab_next}`, 'gray']);
-  if (l.test_name && r?.test_score != null) chips.push([`${l.test_name} ${num(r.test_score)}`, 'gray']);
+  if (l.test_name && r?.test_score != null) chips.push([`${l.test_name} ${score100(r.test_score, l.test_max) ?? num(r.test_score)}점`, 'gray']);
 
   return (
     <div className="m-lesson">

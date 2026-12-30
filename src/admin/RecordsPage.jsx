@@ -12,7 +12,7 @@ const intText = (v) => String(v).replace(/[^0-9]/g, '').slice(0, 4);
 const scoreText = (v) => String(v).replace(/[^0-9.]/g, '').slice(0, 6);
 
 function emptyRow() {
-  return { homework_done: null, review_done: null, vocab_total: '', vocab_wrong: '', vocab_retests: 0, vocab_passed: null, vocab_next: '', test_score: '', test_wrong: '', commentOn: false, comment: '' };
+  return { homework_done: null, review_done: null, vocab_total: '', vocab_wrong: '', vocab_retests: 0, vocab_passed: null, vocab_failed: false, vocab_next: '', test_score: '', test_wrong: '', commentOn: false, comment: '' };
 }
 
 function rowFromRecord(r) {
@@ -24,6 +24,7 @@ function rowFromRecord(r) {
     vocab_wrong: r.vocab_wrong ?? '',
     vocab_retests: r.vocab_retests ?? 0,
     vocab_passed: r.vocab_passed,
+    vocab_failed: Boolean(r.vocab_failed),
     test_score: r.test_score ?? '',
     test_wrong: Array.isArray(r.test_wrong) ? (r.test_wrong.length ? r.test_wrong.join(' ') : '0') : '',
     commentOn: Boolean(r.comment),
@@ -198,6 +199,7 @@ export default function RecordsPage() {
           vocab_wrong: total == null ? null : num(r.vocab_wrong),
           vocab_retests: total == null ? 0 : r.vocab_retests,
           vocab_passed: total == null ? null : r.vocab_passed,
+          vocab_failed: total == null ? false : r.vocab_failed,
           vocab_next: next,
           test_score: away || !form.testEnabled ? null
             : form.testLegacy ? num(r.test_score)
@@ -400,17 +402,25 @@ function VocabResult({ row, onChange }) {
   if (row.vocab_passed) {
     return (
       <button className={`chip-btn ${n > 0 ? 'blue' : 'gray'}`} title="누르면 다시 고를 수 있어요"
-        onClick={() => onChange({ vocab_passed: null, vocab_retests: 0 })}>
+        onClick={() => onChange({ vocab_passed: null, vocab_retests: 0, vocab_failed: false })}>
         {n > 0 ? `재시험${n} 통과` : '통과'}
+      </button>
+    );
+  }
+  if (row.vocab_failed) {
+    return (
+      <button className="chip-btn orange" title="누르면 다시 고를 수 있어요" onClick={() => onChange({ vocab_failed: false })}>
+        {n > 0 ? `재시험${n} 미통과` : '미통과'}
       </button>
     );
   }
   return (
     <div className="vocab-result">
       {n > 0 && <span className="retest-label">{n === 1 ? '첫 시험' : `재시험${n - 1}`} 미통과 → 재시험{n}</span>}
-      <div className="seg2">
-        <button disabled={!hasScore} onClick={() => onChange({ vocab_passed: true })}>통과</button>
+      <div className="seg2 three">
+        <button disabled={!hasScore} onClick={() => onChange({ vocab_passed: true, vocab_failed: false })}>통과</button>
         <button disabled={!hasScore} onClick={() => onChange({ vocab_retests: n + 1, vocab_passed: false })}>재시험</button>
+        <button disabled={!hasScore} title="통과하지 못하고 마무리" onClick={() => onChange({ vocab_failed: true, vocab_passed: false })}>미통과</button>
       </div>
     </div>
   );
@@ -469,7 +479,7 @@ function RecordRow({ student, row, away, testMode, testCount, onChange }) {
           <input className="num-in plain" inputMode="numeric" aria-label={`${student.name} 문항 수`}
             value={row.vocab_total} onChange={(e) => {
               const v = intText(e.target.value);
-              onChange(v === '' ? { vocab_total: '', vocab_passed: null, vocab_retests: 0 } : { vocab_total: v });
+              onChange(v === '' ? { vocab_total: '', vocab_passed: null, vocab_retests: 0, vocab_failed: false } : { vocab_total: v });
             }} />
         </div>
       </td>

@@ -36,7 +36,7 @@ export default function TestsPage() {
         supabase.from('sessions').select('id, date, test_name, test_max, test_count, test_questions(no, topic_id)')
           .eq('class_id', classId).eq('test_enabled', true).order('date'),
         fetchAll(() => supabase.from('student_records')
-          .select('student_id, session_id, vocab_total, vocab_wrong, vocab_retests, vocab_passed, sessions!inner(date, class_id)')
+          .select('student_id, session_id, vocab_total, vocab_wrong, vocab_retests, vocab_passed, vocab_failed, sessions!inner(date, class_id)')
           .eq('sessions.class_id', classId).not('vocab_total', 'is', null).not('vocab_wrong', 'is', null)
           .order('session_id').order('student_id')),
         supabase.from('topics').select('id, area, name, sort'),
@@ -109,13 +109,13 @@ function buildModel({ students, sessions, records, vocab, topics, marks }) {
   // 단어시험(어휘): 수업마다 정답률, 반 평균은 그날 본 학생들 평균
   const vocabRows = vocab.map((r) => ({
     sid: r.student_id, session: r.session_id, date: r.sessions.date, total: Number(r.vocab_total), wrong: Number(r.vocab_wrong),
-    pct: ((Number(r.vocab_total) - Number(r.vocab_wrong)) * 100) / Number(r.vocab_total), retests: r.vocab_retests, passed: r.vocab_passed,
+    pct: ((Number(r.vocab_total) - Number(r.vocab_wrong)) * 100) / Number(r.vocab_total), retests: r.vocab_retests, passed: r.vocab_passed, failed: r.vocab_failed,
   })).filter((r) => r.total > 0).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   const vocabAvg = {};
   for (const r of vocabRows) (vocabAvg[r.session] ??= []).push(r.pct);
   for (const k of Object.keys(vocabAvg)) vocabAvg[k] = vocabAvg[k].reduce((a, b) => a + b, 0) / vocabAvg[k].length;
   const vocabOf = (sid) => vocabRows.filter((r) => r.sid === sid)
-    .map((r) => ({ date: r.date, name: '단어시험', score: r.total - r.wrong, max: r.total, pct: r.pct, avg: vocabAvg[r.session], retests: r.retests, passed: r.passed }));
+    .map((r) => ({ date: r.date, name: '단어시험', score: r.total - r.wrong, max: r.total, pct: r.pct, avg: vocabAvg[r.session], retests: r.retests, passed: r.passed, failed: r.failed }));
   const vocabClass = [...new Set(vocabRows.map((r) => r.session))]
     .map((sess) => { const first = vocabRows.find((r) => r.session === sess); return { date: first.date, name: '단어시험 반 평균', score: vocabAvg[sess], max: 100, pct: vocabAvg[sess], avg: null }; });
   return { students, sessions: tests, topicsById, marks, testsOf, vocabOf, vocabClass, vocabAll: vocabRows };
@@ -161,7 +161,8 @@ const vocabMean = (list) => (list.length ? `${r0(list.reduce((s, v) => s + v.pct
 function vocabSub(list) {
   const retested = list.filter((v) => v.retests > 0);
   const passed = retested.filter((v) => v.passed).length;
-  return `단어시험 ${list.length}회${retested.length ? ` · 재시 ${retested.length}회 중 ${passed}회 통과` : ''}`;
+  const failed = list.filter((v) => v.failed).length;
+  return `단어시험 ${list.length}회${retested.length ? ` · 재시 ${retested.length}회 중 ${passed}회 통과` : ''}${failed ? ` · 미통과 ${failed}회` : ''}`;
 }
 
 function ClassView({ model }) {

@@ -111,6 +111,7 @@ export function writeReport(m, avg) {
         ? `재시험을 본 ${rt.retested}번은 모두 통과했어요.`
         : `재시험을 본 ${rt.retested}번 중 ${rt.passed}번 통과했어요.`);
     }
+    if (v.failed > 0) out.push(`단어시험 ${v.failed}번은 통과하지 못하고 마무리했어요.`);
   }
   for (const [key, label] of [['grammar', '어법'], ['reading', '독해']]) {
     const g = m[key];
@@ -144,6 +145,7 @@ export function metricLines(m, avg) {
     const rt = retests(m);
     vt = `${r0(v.pct)}% · 단어시험 ${v.tests}회`;
     if (rt.retested > 0) vt += rt.passed === rt.retested ? ` · 재시 ${rt.retested}회 모두 통과` : ` · 재시 ${rt.retested}회 중 ${rt.passed}회 통과`;
+    if (v.failed > 0) vt += ` · 미통과 ${v.failed}회`;
   }
   lines.push(['어휘', vt, v.tests > 0 && avg?.vocab != null ? `(반 평균 ${r0(avg.vocab)}%)` : null]);
   lines.push(['어법', ...pctLine(m.grammar, avg?.grammar)]);

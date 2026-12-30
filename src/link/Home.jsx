@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { atTime, cycleRange, dayShort, longDate, shortDate } from '../lib/format';
 import { BottomNav, Chevron } from './ui';
-import { currentCycle, num, vocabParts } from './model';
+import { currentCycle, num, score100, vocabParts } from './model';
 
 const REPORT_NOTICE_DAYS = 14;
 
@@ -140,13 +140,13 @@ function Results({ lesson, rec }) {
     rows.push(['단어시험', (
       <span key="v" className="m-inline">
         <span className={`m-t15 b${v.retested ? ' orange' : ''}`}>{v.score}</span>
-        {v.result && <span className={`m-chip ${v.passed ? 'blue' : 'orange-soft'}`}>{v.result}</span>}
+        {v.result && <span className={`m-chip ${v.passed ? 'blue' : v.failed ? 'orange' : 'orange-soft'}`}>{v.result}</span>}
       </span>
     )]);
   }
   if (lesson.test_name && rec.test_score != null) {
     rows.push([lesson.test_name, (
-      <span key="t" className="m-t15 b">{num(rec.test_score)}점 <span className="m-sub13 normal">/ {num(lesson.test_max)}{lesson.test_class_avg != null ? ` · 반 평균 ${num(lesson.test_class_avg)}` : ''}</span></span>
+      <span key="t" className="m-t15 b">{score100(rec.test_score, lesson.test_max)}점 <span className="m-sub13 normal">/ 100{lesson.test_class_avg != null ? ` · 반 평균 ${score100(lesson.test_class_avg, lesson.test_max)}점` : ''}</span></span>
     )]);
   }
   if (rows.length === 0) return null;

@@ -33,6 +33,7 @@ SQL Editor에서 순서대로 실행한다.
 23. `supabase/023_syntax_no_unit.sql`: 구문독해 칩의 Unit 범위 표시를 뺀다.
 24. `supabase/024_tests.sql`: 시험 기록(문항별 항목 + 틀린 번호), 총평에 어법·독해 정답률, 학생·학부모 시험 탭(link_tests).
 25. `supabase/025_link_vocab.sql`: 학생·학부모 시험 탭에 어휘(단어시험) 정답률 추이.
+26. `supabase/026_vocab_failed.sql`: 단어시험 결과에 미통과 추가.
 
 체험 데이터: `supabase/demo/demo_seed.sql`(넣기), `supabase/demo/demo_cleanup.sql`(지우기).
 
