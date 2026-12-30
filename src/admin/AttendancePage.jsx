@@ -597,7 +597,7 @@ function PayCell({ student, pay, busy, run }) {
     if (paid && !window.confirm(`${student.name} 학생의 ${cycleRange(cycle)} 결제 완료를 취소할까요?`)) return;
     run(
       supabase.from('cycle_payments').upsert({ cycle_id: cycle.id, paid: !paid, updated_at: new Date().toISOString() }),
-      paid ? `${student.name} 미결제로 바꿨어요.` : `${student.name} 결제 완료로 바꿨어요.`,
+      paid ? `${student.name} 결제 필요로 되돌렸어요.` : `${student.name} 결제 완료로 바꿨어요.`,
     );
   }
   return (
