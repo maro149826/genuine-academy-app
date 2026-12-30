@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
-import { atTime, dayShort, errorText, hhmm, longDate, monthDay, shortDate, toISODate } from '../lib/format';
+import { atTime, cycleRange, dayShort, errorText, hhmm, longDate, monthDay, shortDate, toISODate } from '../lib/format';
 import { useToast } from '../lib/useToast';
 import { useLessonDate } from '../lib/useLessonDate';
 
@@ -61,6 +61,11 @@ export default function AttendancePage({ isTeacher }) {
       ? await supabase.from('attendance').select('session_id, student_id, status').in('session_id', missedIds).in('student_id', ids)
       : none;
 
+    // 결제(선생님만): 학생마다 마지막 회차(다 채우면 미리 생기는 다음 회차 포함)의 결제 표시
+    const lastIds = Object.values(Object.fromEntries(cy.data.map((c) => [c.student_id, c.id])));
+    const pay = isTeacher && lastIds.length ? await supabase.from('cycle_payments').select('cycle_id, paid').in('cycle_id', lastIds) : none;
+    if (pay.error) { showToast('불러오지 못했어요. 새로고침해 주세요.'); return; }
+
     const units = await loadUnits(students, cy.data);
     if (!units) { showToast('불러오지 못했어요. 새로고침해 주세요.'); return; }
 
@@ -73,8 +78,9 @@ export default function AttendancePage({ isTeacher }) {
       makeups: mk.data,
       sentReports: new Set((rp.data ?? []).filter((r) => r.status === 'sent').map((r) => r.cycle_id)),
       missedStatus: Object.fromEntries((ma.data ?? []).map((a) => [`${a.session_id}:${a.student_id}`, a.status])),
+      paid: Object.fromEntries((pay.data ?? []).map((r) => [r.cycle_id, r.paid])),
     });
-  }, [classId, date, showToast]);
+  }, [classId, date, showToast, isTeacher]);
 
   useEffect(() => { setData(null); load(); }, [load]);
 
@@ -84,6 +90,8 @@ export default function AttendancePage({ isTeacher }) {
   const view = useMemo(() => {
     if (!data) return null;
     const lastCycle = {};
+    const payCycle = {}; // 결제는 진짜 마지막 회차 기준(반 관리와 같음)
+    for (const c of data.cycles) payCycle[c.student_id] = c;
     // 다 채우면 다음 회차가 비어 있는 채로 미리 생긴다(결제용). 다음 수업 전까지는 다 채운 회차를 보여준다.
     for (const c of data.cycles) if (c.counted > 0 || !lastCycle[c.student_id]) lastCycle[c.student_id] = c;
     const unsent = data.cycles.filter((c) => c.counted >= c.length && !data.sentReports.has(c.id));
@@ -96,6 +104,7 @@ export default function AttendancePage({ isTeacher }) {
     }
     return {
       lastCycle,
+      payCycle,
       extras: Object.entries(extras).sort(([a], [b]) => a.localeCompare(b)),
       finishingToday: names(unsent.filter((c) => c.last_date === date)),
       finishedBefore: names(unsent.filter((c) => c.last_date !== date)),
@@ -276,11 +285,12 @@ export default function AttendancePage({ isTeacher }) {
                   <th scope="col" style={{ width: '25%' }}>개별 보강</th>
                   <th scope="col" style={{ width: '22%' }}>회차 진행</th>
                   <th scope="col" style={{ width: '15%' }}>상태</th>
+                  {isTeacher && <th scope="col" style={{ width: '12%' }}>결제</th>}
                 </tr>
               </thead>
               <tbody>
                 {data.students.length === 0 && (
-                  <tr><td colSpan={5} className="empty">이 반에 학생이 없어요. 학생 · 반 관리에서 추가해 주세요.</td></tr>
+                  <tr><td colSpan={isTeacher ? 6 : 5} className="empty">이 반에 학생이 없어요. 학생 · 반 관리에서 추가해 주세요.</td></tr>
                 )}
                 {data.students.map((s) => (
                   <StudentRow
@@ -296,6 +306,7 @@ export default function AttendancePage({ isTeacher }) {
                     missedStatus={data.missedStatus}
                     busy={busy}
                     onStatus={(st) => setOne(s.id, st)}
+                    pay={isTeacher && view.payCycle[s.id] ? { cycle: view.payCycle[s.id], paid: data.paid[view.payCycle[s.id].id] === true } : null}
                     run={run}
                   />
                 ))}
@@ -380,7 +391,7 @@ function Head({ date, setDate }) {
   );
 }
 
-function StudentRow({ student, date, session, status, cycle, dotTips: tips, reportSent, makeups, missedStatus, busy, onStatus, run }) {
+function StudentRow({ student, date, session, status, cycle, dotTips: tips, reportSent, makeups, missedStatus, busy, onStatus, run, pay }) {
   const own = session ? makeups.find((m) => m.missed_session_id === session.id && m.status !== 'missed') : null;
   const [checking, setChecking] = useState(false);
   const [addingExtra, setAddingExtra] = useState(false);
@@ -562,6 +573,7 @@ function StudentRow({ student, date, session, status, cycle, dotTips: tips, repo
         ) : '—'}
       </td>
       <td>{chip}</td>
+      {pay && <PayCell student={student} pay={pay} busy={busy} run={run} />}
     </tr>
   );
 }
@@ -575,5 +587,28 @@ export function NotToday({ date, setDate }) {
       오늘이 아닌 <b>{dayShort(date)}</b> 기록을 보고 있어요.
       <button className="link-btn" onClick={() => setDate(today)}>오늘로 가기</button>
     </div>
+  );
+}
+
+// 결제 칸(선생님만): 회차를 다 채우면 다음 회차가 생기면서 [결제 대상]. 누르면 결제 완료(반 관리와 같은 표시).
+function PayCell({ student, pay, busy, run }) {
+  const { cycle, paid } = pay;
+  const due = !paid && cycle.seq > 1; // 앱에서 한 회차를 넘긴 학생의 새 회차
+  function toggle() {
+    if (paid && !window.confirm(`${student.name} 학생의 ${cycleRange(cycle)} 결제 완료를 취소할까요?`)) return;
+    run(
+      supabase.from('cycle_payments').upsert({ cycle_id: cycle.id, paid: !paid, updated_at: new Date().toISOString() }),
+      paid ? `${student.name} 미결제로 바꿨어요.` : `${student.name} 결제 완료로 바꿨어요.`,
+    );
+  }
+  return (
+    <td>
+      <div className="pay-cell">
+        <button className={`btn sm ${paid ? 'paid' : due ? 'due' : 'unpaid'}`} aria-pressed={paid} disabled={busy} onClick={toggle}>
+          {paid ? '결제 완료' : due ? '결제 대상' : '미결제'}
+        </button>
+        <span className="cell-sub">{cycleRange(cycle)}</span>
+      </div>
+    </td>
   );
 }

@@ -513,7 +513,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 .roster-t { min-width: 740px; }
 .roster-t .input.sm { width: 124px; }
 
-.att-t { min-width: 760px; }
+.att-t { min-width: 860px; }
 
 /* 링크로 된 버튼(상담 등)도 버튼과 같은 높이·가운데 정렬 */
 a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
@@ -603,3 +603,7 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 /* 오늘이 아닌 날짜를 보고 있을 때 */
 .date-warn { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; padding: 8px 12px; border-radius: 8px; background: var(--orange-soft); color: var(--orange-btn); font-size: 13px; }
 .date-warn .link-btn { color: var(--orange-btn); text-decoration: underline; align-self: center; }
+
+/* 출결 화면 결제 칸 */
+.pay-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.btn.sm.due { border-color: var(--orange-border); background: var(--orange-soft); color: var(--orange-btn); font-weight: 700; }
