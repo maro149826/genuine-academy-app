@@ -590,7 +590,7 @@ export function NotToday({ date, setDate }) {
   );
 }
 
-// 결제 칸(선생님만): 회차를 다 채우면 다음 회차가 생기면서 [결제 대상]. 누르면 결제 완료(반 관리와 같은 표시).
+// 결제 칸(선생님만): 회차를 다 채우면 다음 회차가 생기면서 [결제 필요]. 누르면 결제 완료(반 관리와 같은 표시).
 function PayCell({ student, pay, busy, run }) {
   const { cycle, paid } = pay;
   const due = !paid && cycle.seq > 1; // 앱에서 한 회차를 넘긴 학생의 새 회차
@@ -605,7 +605,7 @@ function PayCell({ student, pay, busy, run }) {
     <td>
       <div className="pay-cell">
         <button className={`btn sm ${paid ? 'paid' : due ? 'due' : 'unpaid'}`} aria-pressed={paid} disabled={busy} onClick={toggle}>
-          {paid ? '결제 완료' : due ? '결제 대상' : '미결제'}
+          {paid ? '결제 완료' : due ? '결제 필요' : '미결제'}
         </button>
         <span className="cell-sub">{cycleRange(cycle)}</span>
       </div>

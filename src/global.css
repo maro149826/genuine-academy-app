@@ -606,4 +606,6 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 
 /* 출결 화면 결제 칸 */
 .pay-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.pay-cell .btn { display: inline-flex; align-items: center; justify-content: center; min-width: 76px; padding: 0 10px; line-height: 1; }
 .btn.sm.due { border-color: var(--orange-border); background: var(--orange-soft); color: var(--orange-btn); font-weight: 700; }
+.pay-cell .btn.sm.unpaid { border-color: var(--line); background: #fff; color: var(--sub); }

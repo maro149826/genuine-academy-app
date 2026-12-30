@@ -1,12 +1,12 @@
 // 기준 시안: genuine-design/04_선생님_학생반관리.html
 // 시안과 다른 점: 가입 승인 대기 대신 선생님이 학생을 직접 추가(학생 추가 칸).
 //   전용 링크를 학생용·학부모용으로 나눔(총평은 학부모 링크로만).
-// 시안에 더한 것: 결제 열(선생님만, 진행 중인 회차 기준), 퇴원한 학생 목록과 삭제.
+// 시안에 더한 것: 퇴원한 학생 목록과 삭제, 매출 카드. 결제 체크는 출결 화면에서 한다.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { fetchAll } from '../lib/fetchAll';
-import { cycleRange, digits, errorText, formatPhone, isPhone, monthDay } from '../lib/format';
+import { digits, errorText, formatPhone, isPhone, monthDay } from '../lib/format';
 import { useToast } from '../lib/useToast';
 
 const linkUrl = (token) => `${window.location.origin}/s#${token}`;
@@ -30,8 +30,6 @@ const manwon = (won) => `${(won / 10000).toLocaleString('ko-KR')}만원`;
 export default function ManagePage() {
   const [classes, setClasses] = useState([]);
   const [students, setStudents] = useState([]);
-  const [cycles, setCycles] = useState({}); // student_id → 진행 중(마지막) 회차
-  const [payments, setPayments] = useState({}); // cycle_id → paid
   const [paidThisMonth, setPaidThisMonth] = useState([]); // 이번 달에 결제 완료로 바꾼 것들의 student_id
   const [selected, setSelected] = useState(null); // class id | 'new'
   const [loaded, setLoaded] = useState(false);
@@ -53,10 +51,6 @@ export default function ManagePage() {
     }
     setClasses(c.data);
     setStudents(s.data);
-    const last = {};
-    for (const row of cy.data) last[row.student_id] = row; // seq 오름차순 → 마지막이 남음
-    setCycles(last);
-    setPayments(Object.fromEntries(p.data.map((r) => [r.cycle_id, r.paid])));
     const owner = Object.fromEntries(cy.data.map((row) => [row.id, row.student_id]));
     setPaidThisMonth(p.data.filter((r) => r.paid && r.updated_at >= monthStart).map((r) => owner[r.cycle_id]).filter(Boolean));
     setSelected((cur) => cur ?? c.data[0]?.id ?? 'new');
@@ -189,24 +183,21 @@ export default function ManagePage() {
                 <table className="t roster-t">
                   <thead>
                     <tr>
-                      <th scope="col" style={{ width: '14%' }}>이름</th>
-                      <th scope="col" style={{ width: '18%' }}>학부모 연락처 (직접 입력)</th>
-                      <th scope="col" style={{ width: '24%' }}>전용 링크</th>
-                      <th scope="col" style={{ width: '16%' }}>결제</th>
-                      <th scope="col" style={{ width: '28%' }}>관리</th>
+                      <th scope="col" style={{ width: '16%' }}>이름</th>
+                      <th scope="col" style={{ width: '22%' }}>학부모 연락처 (직접 입력)</th>
+                      <th scope="col" style={{ width: '30%' }}>전용 링크</th>
+                      <th scope="col" style={{ width: '32%' }}>관리</th>
                     </tr>
                   </thead>
                   <tbody>
                     {roster.length === 0 && (
-                      <tr><td colSpan={5} className="empty">아직 이 반에 학생이 없어요.</td></tr>
+                      <tr><td colSpan={4} className="empty">아직 이 반에 학생이 없어요.</td></tr>
                     )}
                     {roster.map((s) => (
                       <StudentRow
                         key={s.id}
                         student={s}
                         classes={classes}
-                        cycle={cycles[s.id]}
-                        paid={cycles[s.id] ? payments[cycles[s.id].id] === true : false}
                         run={run}
                         showToast={showToast}
                       />
@@ -312,7 +303,7 @@ function ClassForm({ klass, onSave, onCreate }) {
   );
 }
 
-function StudentRow({ student, classes, cycle, paid, run, showToast }) {
+function StudentRow({ student, classes, run, showToast }) {
   const [parentPhone, setParentPhone] = useState(formatPhone(student.parent_phone ?? ''));
   const [moving, setMoving] = useState(false);
   const [target, setTarget] = useState('');
@@ -356,21 +347,6 @@ function StudentRow({ student, classes, cycle, paid, run, showToast }) {
             </div>
           ))}
         </div>
-      </td>
-      <td>
-        {cycle ? (
-          <>
-            <button
-              className={`btn sm ${paid ? 'paid' : 'unpaid'}`}
-              aria-pressed={paid}
-              onClick={() => run(
-                supabase.from('cycle_payments').upsert({ cycle_id: cycle.id, paid: !paid, updated_at: new Date().toISOString() }),
-                paid ? '미결제로 바꿨어요.' : '결제 완료로 바꿨어요.',
-              )}
-            >{paid ? '결제 완료' : '미결제'}</button>
-            <span className="cell-sub">{cycleRange(cycle)} · {cycle.counted}/{cycle.length}</span>
-          </>
-        ) : '—'}
       </td>
       <td>
         {moving ? (
